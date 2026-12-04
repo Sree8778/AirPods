@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="icloud_find"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_cloud"
+        android:shortcutShortLabel="@string/shortcut_icloud_short"
+        android:shortcutLongLabel="@string/shortcut_icloud_long">
+        <intent
+            android:action="dev.podbridge.OPEN_ICLOUD_FIND"
+            android:targetPackage="dev.podbridge"
+            android:targetClass="dev.podbridge.ui.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="find_nearby"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_find"
+        android:shortcutShortLabel="@string/shortcut_find_short"
+        android:shortcutLongLabel="@string/shortcut_find_long">
+        <intent
+            android:action="dev.podbridge.OPEN_FIND"
+            android:targetPackage="dev.podbridge"
+            android:targetClass="dev.podbridge.ui.MainActivity" />
+    </shortcut>
+</shortcuts>

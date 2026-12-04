@@ -1,0 +1,213 @@
+package dev.podbridge.ui
+
+import android.Manifest
+import android.companion.AssociationInfo
+import android.companion.AssociationRequest
+import android.companion.BluetoothDeviceFilter
+import android.companion.CompanionDeviceManager
+import android.companion.ObservingDevicePresenceRequest
+import android.content.Intent
+import android.content.IntentSender
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.podbridge.bt.AirPodsDetector
+import dev.podbridge.data.PodRepository
+import dev.podbridge.service.PodService
+import dev.podbridge.ui.screens.AccessibilityScreen
+import dev.podbridge.ui.screens.DebugScreen
+import dev.podbridge.ui.screens.FindScreen
+import dev.podbridge.ui.screens.HeadGesturesScreen
+import dev.podbridge.ui.screens.HomeScreen
+import dev.podbridge.ui.screens.OnboardingScreen
+import dev.podbridge.ui.screens.PressHoldScreen
+import dev.podbridge.ui.theme.PodTheme
+import java.util.regex.Pattern
+
+enum class Route { HOME, PRESS_HOLD, ACCESSIBILITY, HEAD_GESTURES, FIND, DEBUG }
+
+/** Things screens need the Activity for (permissions, system settings, companion pairing). */
+data class AppActions(
+    val hasOverlayPermission: () -> Boolean,
+    val requestOverlayPermission: () -> Unit,
+    val hasPhonePermissions: () -> Boolean,
+    val requestPhonePermissions: (onResult: (Boolean) -> Unit) -> Unit,
+    val companionActive: Boolean,
+    val setupCompanion: () -> Unit,
+    val openAppSettings: () -> Unit,
+)
+
+class MainActivity : ComponentActivity() {
+    private var stack by mutableStateOf(listOf(Route.HOME))
+    private var permissionsGranted by mutableStateOf(false)
+    private var companionActive by mutableStateOf(false)
+    private var resumeTick by mutableStateOf(0)
+    private var phoneCallback: ((Boolean) -> Unit)? = null
+
+    private val corePermissions =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
+
+    private val phonePermissions =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+            phoneCallback?.invoke(result.values.all { it })
+            phoneCallback = null
+        }
+
+    private val companionChooser =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        handleIntent(intent)
+        refresh()
+
+        setContent {
+            PodTheme {
+                @Suppress("UNUSED_VARIABLE") val tick = resumeTick // re-read permission state on resume
+                if (!permissionsGranted) {
+                    OnboardingScreen(onContinue = { corePermissions.launch(CORE_PERMISSIONS) })
+                    return@PodTheme
+                }
+                val actions = AppActions(
+                    hasOverlayPermission = { Settings.canDrawOverlays(this) },
+                    requestOverlayPermission = {
+                        startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                    },
+                    hasPhonePermissions = { PHONE_PERMISSIONS.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED } },
+                    requestPhonePermissions = { cb -> phoneCallback = cb; phonePermissions.launch(PHONE_PERMISSIONS) },
+                    companionActive = companionActive,
+                    setupCompanion = ::setupCompanion,
+                    openAppSettings = {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                    },
+                )
+                val back = { stack = stack.dropLast(1) }
+                BackHandler(enabled = stack.size > 1) { back() }
+
+                AnimatedContent(
+                    targetState = stack,
+                    transitionSpec = {
+                        val push = targetState.size >= initialState.size
+                        if (push) {
+                            slideInHorizontally(tween(320)) { it } togetherWith
+                                (slideOutHorizontally(tween(320)) { -it / 4 } + fadeOut(tween(320), 0.6f))
+                        } else {
+                            (slideInHorizontally(tween(320)) { -it / 4 } + fadeIn(tween(320), 0.6f)) togetherWith
+                                slideOutHorizontally(tween(320)) { it }
+                        }
+                    },
+                    label = "nav",
+                ) { s ->
+                    when (s.last()) {
+                        Route.HOME -> HomeScreen(actions) { stack = stack + it }
+                        Route.PRESS_HOLD -> PressHoldScreen(back)
+                        Route.ACCESSIBILITY -> AccessibilityScreen(back)
+                        Route.HEAD_GESTURES -> HeadGesturesScreen(back)
+                        Route.FIND -> FindScreen(back, actions.openAppSettings)
+                        Route.DEBUG -> DebugScreen(back)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    /** Notification taps and app-icon shortcuts. */
+    private fun handleIntent(intent: Intent) {
+        when {
+            intent.action == ACTION_OPEN_ICLOUD_FIND -> {
+                stack = listOf(Route.HOME, Route.FIND)
+                ICloudFind.open(this)
+            }
+            intent.action == ACTION_OPEN_FIND || intent.getIntExtra(EXTRA_TAB, 0) == TAB_FIND ->
+                stack = listOf(Route.HOME, Route.FIND)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refresh()
+        resumeTick++
+    }
+
+    private fun refresh() {
+        permissionsGranted = CORE_PERMISSIONS.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+        companionActive = try {
+            getSystemService(CompanionDeviceManager::class.java).myAssociations.isNotEmpty()
+        } catch (_: Exception) { false }
+        if (permissionsGranted && !PodRepository.state.value.bluetoothConnected) {
+            AirPodsDetector.connectedAirPods(this)?.let { PodService.start(this, it.address) }
+        }
+    }
+
+    /** Companion pairing: lets Android wake PodBridge whenever the AirPods connect, even in the background. */
+    private fun setupCompanion() {
+        val cdm = getSystemService(CompanionDeviceManager::class.java)
+        val address = PodRepository.state.value.deviceAddress
+        val filter = BluetoothDeviceFilter.Builder().apply {
+            if (address != null) setAddress(address) else setNamePattern(Pattern.compile(".*AirPods.*"))
+        }.build()
+        val request = AssociationRequest.Builder().addDeviceFilter(filter).setSingleDevice(address != null).build()
+        cdm.associate(request, mainExecutor, object : CompanionDeviceManager.Callback() {
+            override fun onAssociationPending(intentSender: IntentSender) {
+                companionChooser.launch(IntentSenderRequest.Builder(intentSender).build())
+            }
+
+            override fun onAssociationCreated(info: AssociationInfo) {
+                try {
+                    cdm.startObservingDevicePresence(ObservingDevicePresenceRequest.Builder().setAssociationId(info.id).build())
+                } catch (e: Exception) {
+                    Log.w("MainActivity", "Could not observe presence", e)
+                }
+                companionActive = true
+                Toast.makeText(this@MainActivity, "Automatic Start is on", Toast.LENGTH_SHORT).show()
+            }
+
+            override fun onFailure(error: CharSequence?) {
+                Log.w("MainActivity", "Association failed: $error")
+            }
+        })
+    }
+
+    companion object {
+        const val EXTRA_TAB = "tab"
+        const val TAB_FIND = 1
+        const val ACTION_OPEN_ICLOUD_FIND = "dev.podbridge.OPEN_ICLOUD_FIND"
+        const val ACTION_OPEN_FIND = "dev.podbridge.OPEN_FIND"
+
+        val CORE_PERMISSIONS = arrayOf(
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.BLUETOOTH_SCAN,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.POST_NOTIFICATIONS,
+        )
+        val PHONE_PERMISSIONS = arrayOf(
+            Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.ANSWER_PHONE_CALLS,
+        )
+    }
+}
