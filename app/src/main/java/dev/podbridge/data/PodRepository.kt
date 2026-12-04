@@ -1,0 +1,152 @@
+package dev.podbridge.data
+
+import dev.podbridge.bt.AapConnection
+import dev.podbridge.protocol.Aap
+import dev.podbridge.protocol.Control
+import dev.podbridge.protocol.HeadGestureDetector
+import dev.podbridge.protocol.ListeningMode
+import dev.podbridge.protocol.ProximityInfo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+
+data class Battery(val level: Int?, val charging: Boolean = false)
+
+data class DeviceInfo(
+    val modelNumber: String? = null,
+    val manufacturer: String? = null,
+    val serialNumber: String? = null,
+    val firmware: String? = null,
+    val leftSerial: String? = null,
+    val rightSerial: String? = null,
+)
+
+data class PodState(
+    val deviceName: String? = null,
+    val deviceAddress: String? = null,
+    val bluetoothConnected: Boolean = false,
+    val controlChannelConnected: Boolean = false,
+    val controlChannelError: String? = null,
+    val bleModelName: String? = null,
+    val info: DeviceInfo = DeviceInfo(),
+    val left: Battery = Battery(null),
+    val right: Battery = Battery(null),
+    val case: Battery = Battery(null),
+    /** True when battery came from the exact AAP report rather than the coarse BLE advert. */
+    val batteryExact: Boolean = false,
+    /** Latest value of every 0x09 control setting the AirPods reported, as (v1, v2). */
+    val controls: Map<Int, Pair<Int, Int>> = emptyMap(),
+    val podsInEar: Int? = null,
+    val headTracking: Boolean = false,
+    val headAngles: HeadGestureDetector.Angles? = null,
+    val lastProximity: ProximityInfo? = null,
+    val log: List<String> = emptyList(),
+) {
+    val listeningMode: ListeningMode? get() = controls[Control.LISTENING_MODE]?.first?.let(ListeningMode::of)
+    val conversationalAwareness: Boolean? get() = flag(Control.CONVERSATIONAL_AWARENESS)
+    fun flag(id: Int): Boolean? = controls[id]?.first?.let { it == 0x01 }
+    fun value(id: Int): Int? = controls[id]?.first
+
+    val modelName: String
+        get() = ModelNames.fromModelNumber(info.modelNumber) ?: bleModelName
+            ?: deviceName?.takeIf { it.contains("Pro", true) }?.let { "AirPods Pro" } ?: "AirPods"
+}
+
+object ModelNames {
+    private val table = mapOf(
+        "A3063" to "AirPods Pro 3", "A3064" to "AirPods Pro 3", "A3065" to "AirPods Pro 3",
+        "A2698" to "AirPods Pro 2", "A2699" to "AirPods Pro 2", "A2931" to "AirPods Pro 2", "A3047" to "AirPods Pro 2",
+        "A3048" to "AirPods Pro 2", "A3049" to "AirPods Pro 2",
+        "A2083" to "AirPods Pro", "A2084" to "AirPods Pro",
+    )
+    fun fromModelNumber(n: String?): String? = n?.let { table[it.trim()] }
+}
+
+/** Process-wide single source of truth shared by the service, the UI, the tile and the widget. */
+object PodRepository {
+    private val _state = MutableStateFlow(PodState())
+    val state: StateFlow<PodState> = _state
+
+    private val _gestures = MutableSharedFlow<HeadGestureDetector.Gesture>(extraBufferCapacity = 4)
+    val gestures: SharedFlow<HeadGestureDetector.Gesture> = _gestures
+
+    @Volatile internal var connection: AapConnection? = null
+
+    /** Number of screens / callers that currently want head tracking running. */
+    private var headTrackingClients = 0
+
+    fun update(block: (PodState) -> PodState) = _state.update(block)
+
+    fun log(line: String) = _state.update { it.copy(log = (listOf(line) + it.log).take(80)) }
+
+    fun reset() { _state.value = PodState() }
+
+    internal fun emitGesture(g: HeadGestureDetector.Gesture) { _gestures.tryEmit(g) }
+
+    suspend fun setControl(id: Int, v1: Int, v2: Int = 0): Boolean {
+        val ok = connection?.send(Aap.controlCommand(id, v1, v2)) == true
+        if (ok) update { it.copy(controls = it.controls + (id to (v1 to v2))) }
+        return ok
+    }
+
+    suspend fun setToggle(id: Int, on: Boolean) = setControl(id, if (on) 0x01 else 0x02)
+
+    suspend fun setListeningMode(mode: ListeningMode) = setControl(Control.LISTENING_MODE, mode.code)
+
+    suspend fun setConversationalAwareness(enabled: Boolean) = setToggle(Control.CONVERSATIONAL_AWARENESS, enabled)
+
+    suspend fun rename(name: String): Boolean {
+        val ok = connection?.send(Aap.rename(name)) == true
+        if (ok) update { it.copy(deviceName = name) }
+        return ok
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Reference-counted: head tracking runs while at least one caller (test page, ringing call) wants it. */
+    /** Set by the service whenever a real head-orientation sample arrives. */
+    @Volatile var lastHeadSampleAt = 0L
+    private var usedAltHeadTracking = false
+
+    fun acquireHeadTracking() {
+        headTrackingClients++
+        if (headTrackingClients == 1) scope.launch {
+            val started = android.os.SystemClock.elapsedRealtime()
+            if (connection?.send(Aap.START_HEAD_TRACKING) != true) return@launch
+            update { it.copy(headTracking = true) }
+            // Some firmware only streams orientation after the alternate start command.
+            kotlinx.coroutines.delay(1500)
+            if (headTrackingClients > 0 && lastHeadSampleAt < started) {
+                log("No head data yet; trying alternate start")
+                usedAltHeadTracking = true
+                connection?.send(Aap.START_HEAD_TRACKING_ALT)
+            }
+        }
+    }
+
+    fun releaseHeadTracking() {
+        if (headTrackingClients == 0) return
+        headTrackingClients--
+        if (headTrackingClients == 0) scope.launch {
+            connection?.send(Aap.STOP_HEAD_TRACKING)
+            if (usedAltHeadTracking) connection?.send(Aap.STOP_HEAD_TRACKING_ALT)
+            usedAltHeadTracking = false
+            update { it.copy(headTracking = false, headAngles = null) }
+        }
+    }
+
+    internal fun clearHeadTrackingClients() { headTrackingClients = 0 }
+
+    /** ANC → Transparency → Adaptive → ANC (used by the tile). */
+    fun nextMode(current: ListeningMode?): ListeningMode = when (current) {
+        ListeningMode.NOISE_CANCELLATION -> ListeningMode.TRANSPARENCY
+        ListeningMode.TRANSPARENCY -> ListeningMode.ADAPTIVE
+        else -> ListeningMode.NOISE_CANCELLATION
+    }
+}
