@@ -16,6 +16,7 @@ An Android companion app that brings AirPods features to Android, without root o
   - nearby "warmer / colder" radar from Bluetooth signal strength
 - **Head gestures** (experimental): nod to answer and shake to decline calls
 - **Automatic Start** through Android's Companion Device Manager
+- **Connection health check**: warns when the AirPods are linked but Android never connected audio, or when the saved pairing has no audio services, with a one-tap shortcut to Bluetooth settings and re-pair steps
 
 ## How it works
 - Bluetooth LE "proximity pairing" adverts give coarse battery and status on any phone.

@@ -4,6 +4,7 @@ import dev.podbridge.bt.AapConnection
 import dev.podbridge.protocol.Aap
 import dev.podbridge.protocol.Control
 import dev.podbridge.protocol.HeadGestureDetector
+import dev.podbridge.protocol.LinkIssue
 import dev.podbridge.protocol.ListeningMode
 import dev.podbridge.protocol.ProximityInfo
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,8 @@ data class PodState(
     val headTracking: Boolean = false,
     val headAngles: HeadGestureDetector.Angles? = null,
     val lastProximity: ProximityInfo? = null,
+    /** Set when the link is up but Android never connected audio (see LinkHealth). */
+    val linkIssue: LinkIssue = LinkIssue.NONE,
     val log: List<String> = emptyList(),
 ) {
     val listeningMode: ListeningMode? get() = controls[Control.LISTENING_MODE]?.first?.let(ListeningMode::of)
