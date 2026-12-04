@@ -3,93 +3,155 @@ package dev.podbridge.ui.screens
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import android.text.format.DateUtils
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import dev.podbridge.ui.ICloudFind
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.podbridge.bt.ProximityScanner
-import dev.podbridge.data.LastSeen
-import dev.podbridge.data.LastSeenStore
-import dev.podbridge.protocol.ProximityInfo
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import dev.podbridge.R
+import dev.podbridge.data.*
+import dev.podbridge.service.FindSound
+import dev.podbridge.service.LastSeenRecorder
+import dev.podbridge.ui.ICloudFind
 import dev.podbridge.ui.components.*
 import dev.podbridge.ui.theme.LocalPalette
 import dev.podbridge.ui.theme.Type
-import java.text.DateFormat
-import java.util.Date
+import kotlinx.coroutines.launch
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.CustomZoomButtonsController
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.TilesOverlay
 
 @Composable
-fun FindScreen(onBack: () -> Unit, openAppSettings: () -> Unit) {
+fun FindScreen(onBack: () -> Unit, openAppSettings: () -> Unit, openNearby: () -> Unit) {
     val p = LocalPalette.current
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val store = remember { LastSeenStore.get(context) }
+    val settings = remember { FindSettings.get(context) }
     val entries by store.entries.collectAsState()
-    var searching by remember { mutableStateOf(false) }
+    val cfg by settings.config.collectAsState()
+    val pod by PodRepository.state.collectAsState()
+    val latest = entries.firstOrNull { it.hasLocation }
+    var soundSheet by remember { mutableStateOf(false) }
+    var showPlaces by remember { mutableStateOf(false) }
 
     DetailPage("Find My", onBack) {
-        Section(
-            footer = "Opens Apple's Find My website. You sign in with Apple directly — PodBridge never sees your Apple Account password.",
+        // ── Map + status ──
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp)
+                .clip(RoundedCornerShape(22.dp)).background(p.card),
         ) {
-            ListRow(
-                "Find My on iCloud", icon = Icons.Default.Cloud, iconColor = p.accent,
-                subtitle = "See location, play sound, mark as lost",
-                onClick = { ICloudFind.open(context) },
-                trailing = {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, null, tint = p.tertiaryLabel, modifier = Modifier.size(20.dp))
-                },
-            )
-        }
-
-        Section(header = "On This Phone") {
-            if (searching) NearbyRadar() else Column(
-                Modifier.fillMaxWidth().padding(vertical = 26.dp, horizontal = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                IconTile(Icons.Default.Radar, p.green)
-                Spacer(Modifier.height(12.dp))
-                Text("Find Nearby", style = Type.title3, color = p.label)
-                Text(
-                    "Open the case or take an AirPod out so it broadcasts, then move around. The ring fills as you get closer.",
-                    style = Type.footnote, color = p.secondaryLabel, textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+            Box(Modifier.fillMaxWidth().height(250.dp)) {
+                if (latest != null) LastSeenMap(latest, p.dark)
+                else Box(Modifier.fillMaxSize().background(p.fill.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.Map, null, tint = p.secondaryLabel, modifier = Modifier.size(40.dp))
+                        Text("No location yet", style = Type.subhead, color = p.secondaryLabel)
+                    }
+                }
             }
-            Divider(0.dp)
-            ListRow(if (searching) "Stop Searching" else "Start Searching", titleColor = p.accent, onClick = { searching = !searching })
+            Column(Modifier.padding(16.dp)) {
+                Text(pod.deviceName ?: latest?.deviceName ?: "AirPods", style = Type.title3, color = p.label)
+                Text(statusLine(pod, latest), style = Type.subhead, color = p.secondaryLabel)
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ActionButton("Play Sound", Icons.AutoMirrored.Filled.VolumeUp, p.accent, Modifier.weight(1f)) { soundSheet = true }
+                    ActionButton("Directions", Icons.Default.Directions, p.accent, Modifier.weight(1f), enabled = latest != null && !pod.bluetoothConnected) {
+                        latest?.let { openDirections(context, it) }
+                    }
+                    ActionButton("Find", Icons.Default.Radar, p.green, Modifier.weight(1f), onClick = openNearby)
+                }
+            }
         }
 
+        // ── Notifications ──
         Section(
-            header = "Last Seen",
-            footer = "PodBridge saves a location every time your AirPods disconnect from this phone.",
+            header = "Notifications",
+            footer = "You'll be notified if you leave your AirPods behind somewhere. No alert when you put them in the case " +
+                "or at the places below (within ${TrustedPlace.RADIUS_METERS.toInt()} m).",
         ) {
-            if (entries.isEmpty()) ListRow("No locations yet", icon = Icons.Default.History, iconColor = p.gray)
-            entries.forEachIndexed { i, e ->
+            ToggleRow(
+                "Notify When Left Behind", cfg.notifyWhenLeftBehind, icon = Icons.Default.NotificationsActive, iconColor = p.red,
+                onCheckedChange = { on -> settings.update { it.copy(notifyWhenLeftBehind = on) } },
+            )
+            Divider(62.dp)
+            ListRow(
+                "Notify Me, Except At", icon = Icons.Default.Home, iconColor = p.orange,
+                value = if (cfg.trustedPlaces.isEmpty()) "None" else cfg.trustedPlaces.size.toString(),
+                chevron = true, enabled = cfg.notifyWhenLeftBehind, onClick = { showPlaces = !showPlaces },
+            )
+            AnimatedVisibility(showPlaces && cfg.notifyWhenLeftBehind) {
+                Column {
+                    cfg.trustedPlaces.forEach { place ->
+                        Divider(62.dp)
+                        ListRow(place.name, modifier = Modifier.padding(start = 46.dp), trailing = {
+                            Icon(Icons.Default.RemoveCircle, "Remove", tint = p.red, modifier = Modifier.size(22.dp)
+                                .clickable { settings.update { c -> c.copy(trustedPlaces = c.trustedPlaces - place) } })
+                        })
+                    }
+                    Divider(62.dp)
+                    ListRow("Add Current Location", modifier = Modifier.padding(start = 46.dp), titleColor = p.accent, onClick = {
+                        scope.launch {
+                            val loc = LastSeenRecorder.currentLocation(context) ?: return@launch
+                            val name = LastSeenRecorder.reverseGeocode(context, loc) ?: "%.4f, %.4f".format(loc.latitude, loc.longitude)
+                            settings.update { c -> c.copy(trustedPlaces = c.trustedPlaces + TrustedPlace(name, loc.latitude, loc.longitude)) }
+                        }
+                    })
+                }
+            }
+        }
+
+        // ── Lost ──
+        Section(
+            header = "Mark As Lost",
+            footer = "Lost Mode, sounds from the case and Apple's crowd-sourced Find My network are available on Apple's website. " +
+                "You sign in with Apple directly — PodBridge never sees your password.",
+        ) {
+            ListRow("Activate Lost Mode", icon = Icons.Default.Lock, iconColor = p.red, onClick = { ICloudFind.open(context) },
+                trailing = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null, tint = p.tertiaryLabel, modifier = Modifier.size(20.dp)) })
+            Divider(62.dp)
+            ListRow("Find My on iCloud", icon = Icons.Default.Cloud, iconColor = p.accent, onClick = { ICloudFind.open(context) },
+                trailing = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null, tint = p.tertiaryLabel, modifier = Modifier.size(20.dp)) })
+        }
+
+        // ── History ──
+        Section(header = "History") {
+            val history = entries.take(12)
+            if (history.isEmpty()) ListRow("No history yet", icon = Icons.Default.History, iconColor = p.gray)
+            history.forEachIndexed { i, e ->
                 if (i > 0) Divider(62.dp)
-                LastSeenRow(e) { openMap(context, e) }
+                ListRow(
+                    title = e.address ?: if (e.hasLocation) "%.4f, %.4f".format(e.latitude, e.longitude) else "Location unavailable",
+                    icon = reasonIcon(e.reason), iconColor = reasonColor(e.reason, p.red, p.green, p.gray, p.accent),
+                    subtitle = "${reasonLabel(e.reason)} · ${ago(e.timeMillis)}",
+                    chevron = e.hasLocation, onClick = if (e.hasLocation) ({ openDirections(context, e) }) else null,
+                )
             }
             if (entries.isNotEmpty()) {
                 Divider(0.dp)
@@ -97,85 +159,175 @@ fun FindScreen(onBack: () -> Unit, openAppSettings: () -> Unit) {
             }
         }
 
-        Section(footer = "Choose \"Allow all the time\" so a location is saved even when the app is closed.") {
+        Section(footer = "Choose \"Allow all the time\" so the location is saved even when PodBridge is closed.") {
             ListRow("Location Access", chevron = true, onClick = openAppSettings)
         }
     }
+
+    if (soundSheet) PlaySoundDialog(connected = pod.controlChannelConnected || pod.bluetoothConnected, onDismiss = { soundSheet = false })
 }
 
-@Composable
-private fun LastSeenRow(e: LastSeen, onOpen: () -> Unit) {
-    val p = LocalPalette.current
-    val time = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(e.timeMillis))
-    ListRow(
-        title = time,
-        icon = Icons.Default.Place,
-        iconColor = if (e.latitude != null) p.red else p.gray,
-        subtitle = if (e.latitude != null) "%.4f, %.4f · ±%.0f m".format(e.latitude, e.longitude, e.accuracyMeters ?: 0f)
-        else "Location unavailable",
-        chevron = e.latitude != null,
-        onClick = if (e.latitude != null) onOpen else null,
-    )
+private fun statusLine(pod: PodState, latest: LastSeen?): String = when {
+    pod.bluetoothConnected -> "With you now" + (latest?.address?.let { " · $it" } ?: "")
+    latest != null -> (latest.address?.let { "Near $it" } ?: "Last known location") + " · " + ago(latest.timeMillis)
+    else -> "No location found"
 }
 
-private fun openMap(context: Context, e: LastSeen) {
-    val uri = Uri.parse("geo:${e.latitude},${e.longitude}?q=${e.latitude},${e.longitude}(${Uri.encode(e.deviceName)})")
+private fun ago(t: Long): String =
+    DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+
+private fun reasonLabel(r: SeenReason) = when (r) {
+    SeenReason.PUT_AWAY -> "Put in case"
+    SeenReason.LEFT_BEHIND -> "Left behind"
+    SeenReason.DISCONNECTED -> "Disconnected"
+    SeenReason.WHILE_CONNECTED -> "Seen with you"
+}
+
+private fun reasonIcon(r: SeenReason): ImageVector = when (r) {
+    SeenReason.PUT_AWAY -> Icons.Default.Inventory2
+    SeenReason.LEFT_BEHIND -> Icons.Default.Warning
+    SeenReason.DISCONNECTED -> Icons.Default.BluetoothDisabled
+    SeenReason.WHILE_CONNECTED -> Icons.Default.Place
+}
+
+private fun reasonColor(r: SeenReason, red: Color, green: Color, gray: Color, blue: Color) = when (r) {
+    SeenReason.PUT_AWAY -> green
+    SeenReason.LEFT_BEHIND -> red
+    SeenReason.DISCONNECTED -> gray
+    SeenReason.WHILE_CONNECTED -> blue
+}
+
+private fun openDirections(context: Context, e: LastSeen) {
+    val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${e.latitude},${e.longitude}&travelmode=walking")
     try { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) {}
 }
 
-/** Pulsing radar + proximity ring for the strongest AirPods advert in range. */
 @Composable
-private fun NearbyRadar() {
+private fun ActionButton(
+    label: String, icon: ImageVector, color: Color, modifier: Modifier = Modifier,
+    enabled: Boolean = true, onClick: () -> Unit,
+) {
     val p = LocalPalette.current
-    val context = LocalContext.current
-    var best by remember { mutableStateOf<ProximityInfo?>(null) }
-    DisposableEffect(Unit) {
-        var smoothed: Float? = null
-        val scanner = ProximityScanner(context) { info ->
-            val s = smoothed?.let { it * 0.7f + info.rssi * 0.3f } ?: info.rssi.toFloat()
-            smoothed = s
-            best = info.copy(rssi = s.toInt())
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).background(p.fill.copy(alpha = 0.22f))
+            .clickable(remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClick = onClick)
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(34.dp).clip(CircleShape).background(if (enabled) color else p.gray), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
         }
-        scanner.start(lowLatency = true)
-        onDispose { scanner.stop() }
-    }
-    val pulse = rememberInfiniteTransition(label = "radar")
-    val t by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart), label = "t")
-    val closeness by animateFloatAsState(
-        best?.let { ((it.rssi + 100) / 65f).coerceIn(0.03f, 1f) } ?: 0.03f,
-        spring(stiffness = Spring.StiffnessLow), label = "close",
-    )
-
-    Column(Modifier.fillMaxWidth().padding(vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val r = size.minDimension / 2
-                for (k in 0..2) {
-                    val f = (t + k / 3f) % 1f
-                    drawCircle(p.green.copy(alpha = (1f - f) * 0.35f), r * (0.35f + 0.65f * f), style = Stroke(2.dp.toPx()))
-                }
-                val stroke = 10.dp.toPx()
-                val rr = r * 0.62f
-                drawCircle(p.fill, rr, style = Stroke(stroke))
-                drawArc(
-                    p.green, -90f, 360f * closeness, false,
-                    topLeft = Offset(center.x - rr, center.y - rr), size = androidx.compose.ui.geometry.Size(rr * 2, rr * 2),
-                    style = Stroke(stroke, cap = StrokeCap.Round),
-                )
-            }
-            Text("${(closeness * 100).toInt()}%", style = Type.title2, color = p.label)
-        }
-        Text(
-            best?.let { hint(it.rssi) } ?: "Searching…",
-            style = Type.title3, color = p.label, modifier = Modifier.padding(top = 8.dp),
-        )
-        best?.let { Text("${it.modelName} · ${it.rssi} dBm", style = Type.footnote, color = p.secondaryLabel) }
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = Type.footnote, color = if (enabled) p.label else p.tertiaryLabel)
     }
 }
 
-private fun hint(rssi: Int) = when {
-    rssi > -45 -> "Right here"
-    rssi > -60 -> "Very close"
-    rssi > -75 -> "Nearby"
-    else -> "Far away"
+/** OpenStreetMap with a pin at the last known location. Dark mode inverts the tiles. */
+@Composable
+private fun LastSeenMap(e: LastSeen, dark: Boolean) {
+    val point = GeoPoint(e.latitude!!, e.longitude!!)
+    AndroidView(
+        modifier = Modifier.fillMaxSize().clipToBounds(),
+        factory = { ctx ->
+            // osmdroid paints outside its own bounds unless a parent clips it.
+            android.widget.FrameLayout(ctx).apply {
+                clipChildren = true
+                clipToOutline = true
+                addView(MapView(ctx).apply {
+                    setTileSource(TileSourceFactory.MAPNIK)
+                    setMultiTouchControls(true)
+                    zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+                    isTilesScaledToDpi = true
+                    controller.setZoom(17.5)
+                    if (dark) overlayManager.tilesOverlay.setColorFilter(TilesOverlay.INVERT_COLORS)
+                })
+            }
+        },
+        update = { frame ->
+            val map = frame.getChildAt(0) as MapView
+            map.overlays.removeAll { it is Marker }
+            map.overlays.add(Marker(map).apply {
+                position = point
+                icon = ContextCompat.getDrawable(map.context, R.drawable.ic_map_pin)
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                setInfoWindow(null)
+            })
+            map.controller.setCenter(point)
+            map.invalidate()
+        },
+        onRelease = { (it.getChildAt(0) as MapView).onDetach() },
+    )
+}
+
+/** Play Sound: full-volume chirps through the AirPods with per-side mute, or queue it for later. */
+@Composable
+private fun PlaySoundDialog(connected: Boolean, onDismiss: () -> Unit) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    val playing by FindSound.playing.collectAsState()
+    val muteL by FindSound.muteLeft.collectAsState()
+    val muteR by FindSound.muteRight.collectAsState()
+
+    if (!connected) {
+        AlertDialog(
+            onDismissRequest = onDismiss, containerColor = p.card,
+            title = { Text("AirPods Not Connected", style = Type.headline, color = p.label) },
+            text = {
+                Text(
+                    "PodBridge can play the sound as soon as your AirPods reconnect to this phone. " +
+                        "To play a sound right now, use Find My on iCloud.",
+                    style = Type.subhead, color = p.secondaryLabel,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    FindSettings.get(context).update { it.copy(soundPending = true) }
+                    onDismiss()
+                }) { Text("Play When Connected", style = Type.headline, color = p.accent) }
+            },
+            dismissButton = {
+                TextButton(onClick = { ICloudFind.open(context); onDismiss() }) { Text("Use iCloud", style = Type.body, color = p.accent) }
+            },
+        )
+        return
+    }
+
+    AlertDialog(
+        onDismissRequest = { FindSound.stop(); onDismiss() }, containerColor = p.card,
+        title = { Text("Play Sound", style = Type.headline, color = p.label) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "Take your AirPods out of your ears first. The sound plays at full volume.",
+                    style = Type.subhead, color = p.secondaryLabel, textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                    SideToggle("Left", muted = muteL) { FindSound.muteLeft.value = !muteL }
+                    SideToggle("Right", muted = muteR) { FindSound.muteRight.value = !muteR }
+                }
+                Spacer(Modifier.height(18.dp))
+                PillButton(if (playing) "Stop" else "Play", color = if (playing) p.red else p.accent) {
+                    if (playing) FindSound.stop() else FindSound.play(context)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { FindSound.stop(); onDismiss() }) { Text("Done", style = Type.headline, color = p.accent) } },
+    )
+}
+
+@Composable
+private fun SideToggle(label: String, muted: Boolean, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(64.dp).clip(CircleShape).background(if (muted) p.fill.copy(alpha = 0.3f) else p.accent.copy(alpha = 0.15f))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            BudGlyph(Modifier.size(34.dp), left = label == "Left", dim = muted)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(if (muted) "$label muted" else label, style = Type.footnote, color = if (muted) p.secondaryLabel else p.label)
+    }
 }

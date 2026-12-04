@@ -43,6 +43,8 @@ data class PodState(
     /** Latest value of every 0x09 control setting the AirPods reported, as (v1, v2). */
     val controls: Map<Int, Pair<Int, Int>> = emptyMap(),
     val podsInEar: Int? = null,
+    /** Last ear-detection report (primary, secondary); both IN_CASE means the AirPods were put away. */
+    val earStates: Pair<dev.podbridge.protocol.EarState, dev.podbridge.protocol.EarState>? = null,
     val headTracking: Boolean = false,
     val headAngles: HeadGestureDetector.Angles? = null,
     val lastProximity: ProximityInfo? = null,

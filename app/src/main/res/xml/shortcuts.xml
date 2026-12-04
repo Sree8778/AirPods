@@ -18,7 +18,7 @@
         android:shortcutShortLabel="@string/shortcut_find_short"
         android:shortcutLongLabel="@string/shortcut_find_long">
         <intent
-            android:action="dev.podbridge.OPEN_FIND"
+            android:action="dev.podbridge.OPEN_NEARBY"
             android:targetPackage="dev.podbridge"
             android:targetClass="dev.podbridge.ui.MainActivity" />
     </shortcut>

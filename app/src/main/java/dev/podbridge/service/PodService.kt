@@ -26,6 +26,9 @@ import dev.podbridge.bt.ProximityScanner
 import dev.podbridge.data.AppPrefs
 import dev.podbridge.data.Battery
 import dev.podbridge.data.DeviceInfo
+import dev.podbridge.data.FindSettings
+import dev.podbridge.data.SeenReason
+import dev.podbridge.protocol.EarState
 import dev.podbridge.data.PodRepository
 import dev.podbridge.data.PodState
 import dev.podbridge.overlay.BatteryPopup
@@ -64,6 +67,7 @@ class PodService : Service() {
     private val detector = HeadGestureDetector()
     private var currentAddress: String? = null
     private var popupShownThisConnection = false
+    private var locationJob: kotlinx.coroutines.Job? = null
     private var lastAngleUpdate = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -83,11 +87,14 @@ class PodService : Service() {
                 if (mode != null) scope.launch { PodRepository.setListeningMode(mode) }
             }
             ACTION_DISCONNECTED -> {
-                val name = PodRepository.state.value.deviceName ?: "AirPods"
+                val state = PodRepository.state.value
+                val name = state.deviceName ?: "AirPods"
+                // Both pods in the case = put away on purpose (no alert); otherwise they were left behind.
+                val putAway = state.earStates?.let { (a, b) -> a == EarState.IN_CASE && b == EarState.IN_CASE } == true
                 shutdown()
                 scope.launch {
                     WidgetSnapshot.markDisconnected(this@PodService)
-                    LastSeenRecorder.record(this@PodService, name)
+                    LastSeenRecorder.record(this@PodService, name, if (putAway) SeenReason.PUT_AWAY else SeenReason.LEFT_BEHIND)
                     stopSelf()
                 }
             }
@@ -123,6 +130,13 @@ class PodService : Service() {
                 if (connected) scope.launch {
                     delay(900) // let the first battery report arrive
                     maybeShowPopup()
+                    // "Play Sound" requested while they were away: play now that they're back.
+                    val find = FindSettings.get(this@PodService)
+                    if (find.value.soundPending) {
+                        find.update { it.copy(soundPending = false) }
+                        PodRepository.log("Playing queued Find My sound")
+                        FindSound.play(this@PodService)
+                    }
                 }
             },
         ).also {
@@ -130,6 +144,15 @@ class PodService : Service() {
             it.start()
         }
         requestTileRefresh()
+
+        // Keep "last known location" fresh while connected, like Find My does with your iPhone.
+        locationJob = scope.launch {
+            delay(20_000)
+            while (true) {
+                LastSeenRecorder.record(this@PodService, PodRepository.state.value.deviceName ?: name, SeenReason.WHILE_CONNECTED)
+                delay(10 * 60_000L)
+            }
+        }
     }
 
     /** Shown once per Bluetooth connection (opening the case is what makes the AirPods connect). */
@@ -145,6 +168,10 @@ class PodService : Service() {
         // Only trust strong adverts (our own AirPods are next to the phone) and don't
         // overwrite the exact AAP battery once we have it.
         if (info.rssi < -65) return
+        // Remember our AirPods' BLE model so Find Nearby can ignore other people's.
+        if (info.rssi > -55) FindSettings.get(this).let { f ->
+            if (f.value.modelId != info.modelId) f.update { it.copy(modelId = info.modelId) }
+        }
         // Note: the BLE "lid open" bit is unreliable on AirPods Pro 3, so it no longer triggers the pop-up.
         PodRepository.update {
             it.copy(
@@ -177,7 +204,7 @@ class PodService : Service() {
             is AapEvent.EarDetection -> {
                 media.autoPauseEnabled = AppPrefs.get(this).value.autoPause
                 val inEar = media.onEarDetection(e.primary, e.secondary)
-                PodRepository.update { it.copy(podsInEar = inEar) }
+                PodRepository.update { it.copy(podsInEar = inEar, earStates = e.primary to e.secondary) }
             }
             is AapEvent.Control -> {
                 PodRepository.update { it.copy(controls = it.controls + (e.identifier to (e.value to e.value2))) }
@@ -284,6 +311,9 @@ class PodService : Service() {
     }
 
     private fun shutdown() {
+        locationJob?.cancel()
+        locationJob = null
+        FindSound.stop()
         connection?.stop()
         connection = null
         PodRepository.connection = null
