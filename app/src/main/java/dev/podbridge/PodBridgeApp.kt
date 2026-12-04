@@ -7,6 +7,12 @@ import android.app.NotificationManager
 class PodBridgeApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // osmdroid: identify ourselves to the OpenStreetMap tile servers and cache tiles in app storage.
+        org.osmdroid.config.Configuration.getInstance().apply {
+            userAgentValue = packageName
+            osmdroidBasePath = java.io.File(cacheDir, "osmdroid")
+            osmdroidTileCache = java.io.File(cacheDir, "osmdroid/tiles")
+        }
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_STATUS, "AirPods status", NotificationManager.IMPORTANCE_LOW)

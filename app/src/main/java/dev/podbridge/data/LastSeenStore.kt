@@ -6,22 +6,43 @@ import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
+enum class SeenReason { PUT_AWAY, LEFT_BEHIND, DISCONNECTED, WHILE_CONNECTED }
+
 data class LastSeen(
     val timeMillis: Long,
     val deviceName: String,
     val latitude: Double?,
     val longitude: Double?,
     val accuracyMeters: Float?,
-)
+    val address: String? = null,
+    val reason: SeenReason = SeenReason.DISCONNECTED,
+) {
+    val hasLocation get() = latitude != null && longitude != null
+}
 
-/** Our stand-in for Find My: where and when the AirPods last disconnected from this phone. */
+/**
+ * Our stand-in for Find My's "last known location": where the phone was when the AirPods were last
+ * with it. Updated periodically while connected, and on every disconnect.
+ */
 class LastSeenStore private constructor(context: Context) {
     private val prefs = context.getSharedPreferences("last_seen", Context.MODE_PRIVATE)
     private val _entries = MutableStateFlow(load())
     val entries: StateFlow<List<LastSeen>> = _entries
 
+    /** Most recent entry that actually has a location. */
+    val latestWithLocation: LastSeen? get() = _entries.value.firstOrNull { it.hasLocation }
+
     fun add(entry: LastSeen) {
-        val list = (listOf(entry) + _entries.value).take(MAX)
+        // While connected we refresh a single "live" entry instead of growing the history.
+        val base = _entries.value.let { list ->
+            if (list.firstOrNull()?.reason == SeenReason.WHILE_CONNECTED) list.drop(1) else list
+        }
+        save((listOf(entry) + base).take(MAX))
+    }
+
+    fun clear() = save(emptyList())
+
+    private fun save(list: List<LastSeen>) {
         _entries.value = list
         val arr = JSONArray()
         list.forEach { e ->
@@ -31,14 +52,11 @@ class LastSeenStore private constructor(context: Context) {
                 e.latitude?.let { put("lat", it) }
                 e.longitude?.let { put("lon", it) }
                 e.accuracyMeters?.let { put("acc", it.toDouble()) }
+                e.address?.let { put("addr", it) }
+                put("r", e.reason.name)
             })
         }
         prefs.edit().putString(KEY, arr.toString()).apply()
-    }
-
-    fun clear() {
-        _entries.value = emptyList()
-        prefs.edit().remove(KEY).apply()
     }
 
     private fun load(): List<LastSeen> = try {
@@ -51,13 +69,15 @@ class LastSeenStore private constructor(context: Context) {
                 latitude = if (o.has("lat")) o.getDouble("lat") else null,
                 longitude = if (o.has("lon")) o.getDouble("lon") else null,
                 accuracyMeters = if (o.has("acc")) o.getDouble("acc").toFloat() else null,
+                address = o.optString("addr").takeIf { it.isNotBlank() },
+                reason = runCatching { SeenReason.valueOf(o.optString("r")) }.getOrDefault(SeenReason.DISCONNECTED),
             )
         }
     } catch (_: Exception) { emptyList() }
 
     companion object {
         private const val KEY = "entries"
-        private const val MAX = 20
+        private const val MAX = 30
         @Volatile private var instance: LastSeenStore? = null
         fun get(context: Context) = instance ?: synchronized(this) {
             instance ?: LastSeenStore(context.applicationContext).also { instance = it }

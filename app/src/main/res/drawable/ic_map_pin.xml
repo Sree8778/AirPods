@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="52dp"
+    android:viewportWidth="44"
+    android:viewportHeight="52">
+    <!-- pin body -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M22,2C11,2 2,11 2,22c0,13 20,28 20,28s20,-15 20,-28C42,11 33,2 22,2z" />
+    <path android:fillColor="#FF30D158"
+        android:pathData="M22,5C12.6,5 5,12.6 5,22c0,10.5 17,24 17,24s17,-13.5 17,-24C39,12.6 31.4,5 22,5z" />
+    <!-- two little earbuds -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M16,14.5a3.6,3.6 0,1 1,0 7.2a3.6,3.6 0,0 1,0 -7.2zM16.6,20.5h2.2v8a1.1,1.1 0,0 1,-2.2 0z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M28,14.5a3.6,3.6 0,1 0,0 7.2a3.6,3.6 0,0 0,0 -7.2zM25.2,20.5h2.2v8a1.1,1.1 0,0 1,-2.2 0z" />
+</vector>

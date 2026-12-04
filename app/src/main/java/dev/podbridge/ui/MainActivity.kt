@@ -36,6 +36,7 @@ import dev.podbridge.service.PodService
 import dev.podbridge.ui.screens.AccessibilityScreen
 import dev.podbridge.ui.screens.DebugScreen
 import dev.podbridge.ui.screens.FindScreen
+import dev.podbridge.ui.screens.FindNearbyScreen
 import dev.podbridge.ui.screens.HeadGesturesScreen
 import dev.podbridge.ui.screens.HomeScreen
 import dev.podbridge.ui.screens.OnboardingScreen
@@ -43,7 +44,7 @@ import dev.podbridge.ui.screens.PressHoldScreen
 import dev.podbridge.ui.theme.PodTheme
 import java.util.regex.Pattern
 
-enum class Route { HOME, PRESS_HOLD, ACCESSIBILITY, HEAD_GESTURES, FIND, DEBUG }
+enum class Route { HOME, PRESS_HOLD, ACCESSIBILITY, HEAD_GESTURES, FIND, FIND_NEARBY, DEBUG }
 
 /** Things screens need the Activity for (permissions, system settings, companion pairing). */
 data class AppActions(
@@ -123,7 +124,8 @@ class MainActivity : ComponentActivity() {
                         Route.PRESS_HOLD -> PressHoldScreen(back)
                         Route.ACCESSIBILITY -> AccessibilityScreen(back)
                         Route.HEAD_GESTURES -> HeadGesturesScreen(back)
-                        Route.FIND -> FindScreen(back, actions.openAppSettings)
+                        Route.FIND -> FindScreen(back, actions.openAppSettings) { stack = stack + Route.FIND_NEARBY }
+                        Route.FIND_NEARBY -> FindNearbyScreen(back)
                         Route.DEBUG -> DebugScreen(back)
                     }
                 }
@@ -143,8 +145,9 @@ class MainActivity : ComponentActivity() {
                 stack = listOf(Route.HOME, Route.FIND)
                 ICloudFind.open(this)
             }
-            intent.action == ACTION_OPEN_FIND || intent.getIntExtra(EXTRA_TAB, 0) == TAB_FIND ->
-                stack = listOf(Route.HOME, Route.FIND)
+            intent.action == ACTION_OPEN_NEARBY -> stack = listOf(Route.HOME, Route.FIND, Route.FIND_NEARBY)
+            intent.action == ACTION_OPEN_FIND -> stack = listOf(Route.HOME, Route.FIND)
+            intent.getIntExtra(EXTRA_TAB, 0) == TAB_FIND -> stack = listOf(Route.HOME, Route.FIND)
         }
     }
 
@@ -198,6 +201,7 @@ class MainActivity : ComponentActivity() {
         const val TAB_FIND = 1
         const val ACTION_OPEN_ICLOUD_FIND = "dev.podbridge.OPEN_ICLOUD_FIND"
         const val ACTION_OPEN_FIND = "dev.podbridge.OPEN_FIND"
+        const val ACTION_OPEN_NEARBY = "dev.podbridge.OPEN_NEARBY"
 
         val CORE_PERMISSIONS = arrayOf(
             Manifest.permission.BLUETOOTH_CONNECT,

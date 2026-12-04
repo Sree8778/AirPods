@@ -37,7 +37,7 @@ class BluetoothReceiver : BroadcastReceiver() {
                 val name = try { device.name } catch (_: SecurityException) { null } ?: "AirPods"
                 val pending = goAsync()
                 CoroutineScope(Dispatchers.Main).launch {
-                    try { LastSeenRecorder.record(context, name) } finally { pending.finish() }
+                    try { LastSeenRecorder.record(context, name, dev.podbridge.data.SeenReason.DISCONNECTED) } finally { pending.finish() }
                 }
             }
         }
