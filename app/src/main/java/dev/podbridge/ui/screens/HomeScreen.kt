@@ -31,6 +31,7 @@ import dev.podbridge.data.AppPrefs
 import dev.podbridge.data.PodRepository
 import dev.podbridge.data.PodState
 import dev.podbridge.protocol.Control
+import dev.podbridge.protocol.LinkIssue
 import dev.podbridge.protocol.ListeningMode
 import dev.podbridge.ui.AppActions
 import dev.podbridge.ui.Route
@@ -73,6 +74,8 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
         )
 
         HeroCard(s)
+
+        if (s.linkIssue != LinkIssue.NONE) LinkIssueCard(s.linkIssue)
 
         // ── Noise control ──
         Section(header = "Noise Control", enabled = live) {
@@ -258,4 +261,24 @@ private fun RenameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (Str
         confirmButton = { TextButton(onClick = { onConfirm(text.trim()) }, enabled = text.isNotBlank()) { Text("Done", style = Type.headline, color = p.accent) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", style = Type.body, color = p.accent) } },
     )
+}
+
+@Composable
+private fun LinkIssueCard(issue: LinkIssue) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    Section(header = "Connection", footer = issue.advice) {
+        ListRow(
+            title = issue.title,
+            subtitle = "Open Bluetooth settings",
+            icon = Icons.Default.BluetoothDisabled, iconColor = p.orange,
+            chevron = true,
+            onClick = {
+                context.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            },
+        )
+    }
 }

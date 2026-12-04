@@ -38,6 +38,8 @@ import dev.podbridge.protocol.HeadGestureDetector
 import dev.podbridge.protocol.ListeningMode
 import dev.podbridge.protocol.ProximityInfo
 import dev.podbridge.ui.MainActivity
+import dev.podbridge.bt.AudioLinkMonitor
+import dev.podbridge.protocol.LinkIssue
 import dev.podbridge.widget.WidgetSnapshot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +61,8 @@ class PodService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var connection: AapConnection? = null
     private var scanner: ProximityScanner? = null
+    private var linkMonitor: AudioLinkMonitor? = null
+    private var linkAlertShown = false
     private lateinit var media: MediaAssist
     private lateinit var calls: CallGestureController
     private val detector = HeadGestureDetector()
@@ -111,6 +115,14 @@ class PodService : Service() {
         PodRepository.log("Connected to $name")
 
         scanner = ProximityScanner(this, ::onProximity).also { it.start(lowLatency = false) }
+        linkAlertShown = false
+        linkMonitor = AudioLinkMonitor(this, device, scope, podsInEar = { PodRepository.state.value.podsInEar }) { issue ->
+            if (PodRepository.state.value.linkIssue != issue) {
+                PodRepository.update { it.copy(linkIssue = issue) }
+                if (issue != LinkIssue.NONE) PodRepository.log("Link health: ${issue.title}")
+            }
+            if (issue == LinkIssue.NONE) dismissLinkAlert() else showLinkAlert(issue)
+        }.also { it.start() }
         calls.start()
 
         connection = AapConnection(
@@ -178,6 +190,7 @@ class PodService : Service() {
                 media.autoPauseEnabled = AppPrefs.get(this).value.autoPause
                 val inEar = media.onEarDetection(e.primary, e.secondary)
                 PodRepository.update { it.copy(podsInEar = inEar) }
+                linkMonitor?.check()
             }
             is AapEvent.Control -> {
                 PodRepository.update { it.copy(controls = it.controls + (e.identifier to (e.value to e.value2))) }
@@ -290,12 +303,38 @@ class PodService : Service() {
         PodRepository.clearHeadTrackingClients()
         scanner?.stop()
         scanner = null
+        linkMonitor?.stop()
+        linkMonitor = null
+        dismissLinkAlert()
         calls.stop()
         media.restoreVolume()
         BatteryPopup.dismiss(this)
         currentAddress = null
-        PodRepository.update { it.copy(bluetoothConnected = false, controlChannelConnected = false, headTracking = false) }
+        PodRepository.update { it.copy(bluetoothConnected = false, controlChannelConnected = false, headTracking = false, linkIssue = LinkIssue.NONE) }
         requestTileRefresh()
+    }
+
+    /** One heads-up per connection; tapping it opens Bluetooth settings where the user can tap Connect. */
+    private fun showLinkAlert(issue: LinkIssue) {
+        if (linkAlertShown) return
+        linkAlertShown = true
+        val open = PendingIntent.getActivity(
+            this, 1, Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(this, PodBridgeApp.CHANNEL_ALERTS)
+            .setSmallIcon(R.drawable.ic_tile)
+            .setContentTitle(issue.title)
+            .setContentText("Tap to open Bluetooth settings")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(issue.advice))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        try { getSystemService(NotificationManager::class.java).notify(LINK_NOTIF_ID, n) } catch (_: SecurityException) {}
+    }
+
+    private fun dismissLinkAlert() {
+        getSystemService(NotificationManager::class.java).cancel(LINK_NOTIF_ID)
     }
 
     private fun requestTileRefresh() {
@@ -315,6 +354,7 @@ class PodService : Service() {
         const val EXTRA_ADDRESS = "address"
         const val EXTRA_MODE = "mode"
         private const val NOTIF_ID = 1
+        private const val LINK_NOTIF_ID = 2
 
         fun start(context: Context, address: String) {
             context.startForegroundService(

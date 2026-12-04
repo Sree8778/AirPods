@@ -12,7 +12,7 @@ class PodBridgeApp : Application() {
             NotificationChannel(CHANNEL_STATUS, "AirPods status", NotificationManager.IMPORTANCE_LOW)
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALERTS, "Left-behind alerts", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(CHANNEL_ALERTS, "Alerts", NotificationManager.IMPORTANCE_HIGH)
         )
     }
 
