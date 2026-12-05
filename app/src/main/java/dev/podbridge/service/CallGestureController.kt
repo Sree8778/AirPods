@@ -44,7 +44,11 @@ class CallGestureController(private val context: Context, private val scope: Cor
         endRinging()
     }
 
+    /** Called when a call starts ringing (used for automatic device switching). */
+    var onRinging: (() -> Unit)? = null
+
     private fun onState(state: Int) {
+        if (state == TelephonyManager.CALL_STATE_RINGING) onRinging?.invoke()
         val enabled = AppPrefs.get(context).value.headGestures
         if (state == TelephonyManager.CALL_STATE_RINGING && enabled && PodRepository.state.value.controlChannelConnected) {
             if (ringing) return
