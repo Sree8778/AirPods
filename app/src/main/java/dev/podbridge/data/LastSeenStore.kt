@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class SeenReason { PUT_AWAY, LEFT_BEHIND, DISCONNECTED, WHILE_CONNECTED }
+enum class SeenReason { PUT_AWAY, LEFT_BEHIND, DISCONNECTED, WHILE_CONNECTED, MOVED_TO_OTHER_DEVICE }
 
 data class LastSeen(
     val timeMillis: Long,

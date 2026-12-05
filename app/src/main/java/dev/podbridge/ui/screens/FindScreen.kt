@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -181,6 +182,7 @@ private fun reasonLabel(r: SeenReason) = when (r) {
     SeenReason.LEFT_BEHIND -> "Left behind"
     SeenReason.DISCONNECTED -> "Disconnected"
     SeenReason.WHILE_CONNECTED -> "Seen with you"
+    SeenReason.MOVED_TO_OTHER_DEVICE -> "Moved to another device"
 }
 
 private fun reasonIcon(r: SeenReason): ImageVector = when (r) {
@@ -188,6 +190,7 @@ private fun reasonIcon(r: SeenReason): ImageVector = when (r) {
     SeenReason.LEFT_BEHIND -> Icons.Default.Warning
     SeenReason.DISCONNECTED -> Icons.Default.BluetoothDisabled
     SeenReason.WHILE_CONNECTED -> Icons.Default.Place
+    SeenReason.MOVED_TO_OTHER_DEVICE -> Icons.Default.Devices
 }
 
 private fun reasonColor(r: SeenReason, red: Color, green: Color, gray: Color, blue: Color) = when (r) {
@@ -195,6 +198,7 @@ private fun reasonColor(r: SeenReason, red: Color, green: Color, gray: Color, bl
     SeenReason.LEFT_BEHIND -> red
     SeenReason.DISCONNECTED -> gray
     SeenReason.WHILE_CONNECTED -> blue
+    SeenReason.MOVED_TO_OTHER_DEVICE -> blue
 }
 
 private fun openDirections(context: Context, e: LastSeen) {
@@ -319,13 +323,14 @@ private fun PlaySoundDialog(connected: Boolean, onDismiss: () -> Unit) {
 @Composable
 private fun SideToggle(label: String, muted: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
+    val circle = (if (muted) p.fill.copy(alpha = 0.3f) else p.accent.copy(alpha = 0.15f)).compositeOver(p.card)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(64.dp).clip(CircleShape).background(if (muted) p.fill.copy(alpha = 0.3f) else p.accent.copy(alpha = 0.15f))
+            Modifier.size(64.dp).clip(CircleShape).background(circle)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            BudGlyph(Modifier.size(34.dp), left = label == "Left", dim = muted)
+            BudGlyph(Modifier.size(40.dp), left = label == "Left", dim = muted, background = circle)
         }
         Spacer(Modifier.height(6.dp))
         Text(if (muted) "$label muted" else label, style = Type.footnote, color = if (muted) p.secondaryLabel else p.label)

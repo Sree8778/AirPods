@@ -20,10 +20,14 @@ class PodBridgeApp : Application() {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ALERTS, "Left-behind alerts", NotificationManager.IMPORTANCE_HIGH)
         )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_SWITCH, "Device switching", NotificationManager.IMPORTANCE_HIGH)
+        )
     }
 
     companion object {
         const val CHANNEL_STATUS = "status"
         const val CHANNEL_ALERTS = "alerts"
+        const val CHANNEL_SWITCH = "switch"
     }
 }

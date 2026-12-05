@@ -74,6 +74,8 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
 
         HeroCard(s)
 
+        DevicesSection(actions)
+
         // ── Noise control ──
         Section(header = "Noise Control", enabled = live) {
             IconSegmented(
@@ -224,12 +226,12 @@ private fun HeroCard(s: PodState) {
             .clip(RoundedCornerShape(22.dp)).background(p.card).padding(vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        HeroIllustration(Modifier.fillMaxWidth().height(150.dp))
+        HeroIllustration(Modifier.fillMaxWidth().height(190.dp))
         Spacer(Modifier.height(18.dp))
         if (connected) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 BatteryRing("Left", s.left.level, s.left.charging) { BudGlyph(Modifier.size(30.dp), left = true, dim = s.left.level == null) }
-                BatteryRing("Case", s.case.level, s.case.charging) { CaseGlyph(Modifier.size(34.dp), dim = s.case.level == null) }
+                BatteryRing("Case", s.case.level, s.case.charging) { CaseGlyph(Modifier.size(34.dp), dim = s.case.level == null, charging = s.case.charging) }
                 BatteryRing("Right", s.right.level, s.right.charging) { BudGlyph(Modifier.size(30.dp), left = false, dim = s.right.level == null) }
             }
             if (!s.batteryExact) Text(

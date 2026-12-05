@@ -130,7 +130,7 @@ private fun PopupContent(onGone: () -> Unit) {
                         BudGlyph(Modifier.size(38.dp), left = true, dim = s.left.level == null)
                     }
                     BatteryRing("Case", s.case.level, s.case.charging, size = 76.dp) {
-                        CaseGlyph(Modifier.size(44.dp), dim = s.case.level == null)
+                        CaseGlyph(Modifier.size(44.dp), dim = s.case.level == null, charging = s.case.charging)
                     }
                     BatteryRing("Right", s.right.level, s.right.charging, size = 76.dp) {
                         BudGlyph(Modifier.size(38.dp), left = false, dim = s.right.level == null)

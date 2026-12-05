@@ -25,6 +25,12 @@ object AirPodsDetector {
         }
     } catch (_: SecurityException) { null }
 
+    /** Paired AirPods (connected or not) — used to reconnect after another device took them. */
+    @SuppressLint("MissingPermission")
+    fun bondedAirPods(context: Context): BluetoothDevice? = try {
+        context.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices?.firstOrNull { isAirPods(it) }
+    } catch (_: SecurityException) { null }
+
     /** BluetoothDevice.isConnected() is hidden but stable; reflect it. */
     private fun isConnected(device: BluetoothDevice): Boolean = try {
         device.javaClass.getMethod("isConnected").invoke(device) as Boolean

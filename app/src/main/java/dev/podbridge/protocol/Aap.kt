@@ -73,6 +73,12 @@ object Aap {
             OP_STEM_PRESS ->
                 if (packet.size >= 8) AapEvent.StemPress(packet.u(6), packet.u(7)) else AapEvent.Unknown(opcode, packet)
             OP_METADATA -> parseMetadata(packet) ?: AapEvent.Unknown(opcode, packet)
+            SmartRouting.OP_CONNECTED_DEVICES ->
+                SmartRouting.parseConnectedDevices(packet)?.let { AapEvent.ConnectedHosts(it) } ?: AapEvent.Unknown(opcode, packet)
+            SmartRouting.OP_AUDIO_SOURCE ->
+                SmartRouting.parseAudioSource(packet)?.let { (mac, type) -> AapEvent.AudioSource(mac, type) } ?: AapEvent.Unknown(opcode, packet)
+            SmartRouting.OP_SMART_ROUTING_RESP ->
+                SmartRouting.parseRoutingResponse(packet)?.let { AapEvent.Routing(it) } ?: AapEvent.Unknown(opcode, packet)
             else -> AapEvent.Unknown(opcode, packet)
         }
     }
@@ -196,5 +202,11 @@ sealed interface AapEvent {
         val firmware: String?, val firmware2: String?, val hardwareRevision: String?,
         val leftSerial: String?, val rightSerial: String?,
     ) : AapEvent
+    /** Hosts the AirPods are currently connected to (this phone included). */
+    data class ConnectedHosts(val hosts: List<SmartRouting.Host>) : AapEvent
+    /** Which host is playing audio right now. */
+    data class AudioSource(val mac: String, val type: SmartRouting.AudioType) : AapEvent
+    /** A message from another host, e.g. an iPad taking the AirPods over. */
+    data class Routing(val message: SmartRouting.RoutingMessage) : AapEvent
     class Unknown(val opcode: Int, val raw: ByteArray) : AapEvent
 }

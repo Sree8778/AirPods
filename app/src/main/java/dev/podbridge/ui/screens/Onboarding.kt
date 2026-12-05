@@ -31,7 +31,7 @@ fun OnboardingScreen(onContinue: () -> Unit) {
     ) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(40.dp))
-            HeroIllustration(Modifier.fillMaxWidth().height(170.dp))
+            HeroIllustration(Modifier.fillMaxWidth().height(200.dp), background = p.background)
             Spacer(Modifier.height(24.dp))
             Text("Welcome to PodBridge", style = Type.largeTitle, color = p.label, textAlign = TextAlign.Center)
             Spacer(Modifier.height(32.dp))

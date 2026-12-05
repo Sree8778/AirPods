@@ -42,7 +42,7 @@ val LightPalette = Palette(
     separator = Color(0x4A3C3C43), fill = Color(0x33787880),
     accent = Color(0xFF007AFF), green = Color(0xFF34C759), orange = Color(0xFFFF9500), red = Color(0xFFFF3B30),
     indigo = Color(0xFF5856D6), teal = Color(0xFF30B0C7), gray = Color(0xFF8E8E93), pink = Color(0xFFFF2D55),
-    budBody = Color(0xFFFFFFFF), budShade = Color(0xFFD9D9DE), dark = false,
+    budBody = Color(0xFFFFFFFF), budShade = Color(0xFFCDCDD2), dark = false,
 )
 
 val DarkPalette = Palette(
@@ -51,7 +51,7 @@ val DarkPalette = Palette(
     separator = Color(0x99545458), fill = Color(0x5C787880),
     accent = Color(0xFF0A84FF), green = Color(0xFF30D158), orange = Color(0xFFFF9F0A), red = Color(0xFFFF453A),
     indigo = Color(0xFF5E5CE6), teal = Color(0xFF40C8E0), gray = Color(0xFF8E8E93), pink = Color(0xFFFF375F),
-    budBody = Color(0xFFF5F5F7), budShade = Color(0xFFB8B8BE), dark = true,
+    budBody = Color(0xFFFFFFFF), budShade = Color(0xFFD2D2D7), dark = true,
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }

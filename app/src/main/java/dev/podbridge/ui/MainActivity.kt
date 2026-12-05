@@ -31,6 +31,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.podbridge.bt.AirPodsDetector
+import dev.podbridge.bt.AudioConnector
+import dev.podbridge.data.SwitchSettings
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import dev.podbridge.data.PodRepository
 import dev.podbridge.service.PodService
 import dev.podbridge.ui.screens.AccessibilityScreen
@@ -55,6 +59,7 @@ data class AppActions(
     val companionActive: Boolean,
     val setupCompanion: () -> Unit,
     val openAppSettings: () -> Unit,
+    val useOnThisPhone: () -> Unit,
 )
 
 class MainActivity : ComponentActivity() {
@@ -101,6 +106,7 @@ class MainActivity : ComponentActivity() {
                     openAppSettings = {
                         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                     },
+                    useOnThisPhone = ::useOnThisPhone,
                 )
                 val back = { stack = stack.dropLast(1) }
                 BackHandler(enabled = stack.size > 1) { back() }
@@ -138,9 +144,25 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
+    /**
+     * Bring the AirPods to this phone: claim them over the control channel (if it's open), then ask
+     * Android to connect audio. If Android refuses (non-system apps can't always), open Bluetooth
+     * settings so it's one tap; the takeover completes automatically once they connect.
+     */
+    private fun useOnThisPhone() {
+        getSystemService(android.app.NotificationManager::class.java).cancel(3)
+        lifecycleScope.launch {
+            if (!dev.podbridge.service.Switcher.useOnThisPhone(this@MainActivity)) {
+                Toast.makeText(this@MainActivity, "Tap your AirPods to connect them to this phone", Toast.LENGTH_LONG).show()
+                startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            }
+        }
+    }
+
     /** Notification taps and app-icon shortcuts. */
     private fun handleIntent(intent: Intent) {
         when {
+            intent.action == ACTION_TAKE_OVER -> { stack = listOf(Route.HOME); useOnThisPhone() }
             intent.action == ACTION_OPEN_ICLOUD_FIND -> {
                 stack = listOf(Route.HOME, Route.FIND)
                 ICloudFind.open(this)
@@ -202,6 +224,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_ICLOUD_FIND = "dev.podbridge.OPEN_ICLOUD_FIND"
         const val ACTION_OPEN_FIND = "dev.podbridge.OPEN_FIND"
         const val ACTION_OPEN_NEARBY = "dev.podbridge.OPEN_NEARBY"
+        const val ACTION_TAKE_OVER = "dev.podbridge.TAKE_OVER"
 
         val CORE_PERMISSIONS = arrayOf(
             Manifest.permission.BLUETOOTH_CONNECT,

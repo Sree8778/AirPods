@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">PodBridge</string>
     <string name="tile_label">Noise mode</string>
+    <string name="connect_tile_label">AirPods here</string>
     <string name="widget_description">AirPods battery</string>
     <string name="shortcut_icloud_short">Find My (iCloud)</string>
     <string name="shortcut_icloud_long">Find My on iCloud</string>

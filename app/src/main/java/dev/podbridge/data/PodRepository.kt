@@ -48,8 +48,17 @@ data class PodState(
     val headTracking: Boolean = false,
     val headAngles: HeadGestureDetector.Angles? = null,
     val lastProximity: ProximityInfo? = null,
+    /** Hosts the AirPods are connected to (MACs, this phone included). */
+    val hosts: List<String> = emptyList(),
+    /** Host currently playing audio, and what kind. */
+    val audioSource: Pair<String, dev.podbridge.protocol.SmartRouting.AudioType>? = null,
+    /** Set when another device took the AirPods from us (shown as "Moved to …"). */
+    val movedToMac: String? = null,
     val log: List<String> = emptyList(),
 ) {
+    /** True when the AirPods report this phone as owning the connection. */
+    val ownsConnection: Boolean? get() = controls[dev.podbridge.protocol.SmartRouting.CTL_OWNS_CONNECTION]?.first?.let { it == 0x01 }
+
     val listeningMode: ListeningMode? get() = controls[Control.LISTENING_MODE]?.first?.let(ListeningMode::of)
     val conversationalAwareness: Boolean? get() = flag(Control.CONVERSATIONAL_AWARENESS)
     fun flag(id: Int): Boolean? = controls[id]?.first?.let { it == 0x01 }
@@ -85,7 +94,10 @@ object PodRepository {
 
     fun update(block: (PodState) -> PodState) = _state.update(block)
 
-    fun log(line: String) = _state.update { it.copy(log = (listOf(line) + it.log).take(80)) }
+    fun log(line: String) {
+        android.util.Log.i("PodBridge", line)
+        _state.update { it.copy(log = (listOf(line) + it.log).take(80)) }
+    }
 
     fun reset() { _state.value = PodState() }
 
@@ -144,6 +156,33 @@ object PodRepository {
     }
 
     internal fun clearHeadTrackingClients() { headTrackingClients = 0 }
+
+    /**
+     * Take the AirPods to this phone: claim ownership and ask every other connected host to let go.
+     * @param reverse true when undoing a takeover by another device ("Move back").
+     */
+    suspend fun takeOver(selfMac: String?, reverse: Boolean = false): Boolean {
+        val conn = connection ?: return false
+        val ok = conn.send(dev.podbridge.protocol.SmartRouting.ownsConnection(true))
+        state.value.hosts.filter { it != selfMac }.forEach { mac ->
+            conn.send(
+                if (reverse) dev.podbridge.protocol.SmartRouting.reverseRequest(mac)
+                else dev.podbridge.protocol.SmartRouting.hijackRequest(mac)
+            )
+        }
+        log("Take over (reverse=$reverse) → ${state.value.hosts.size - 1} other host(s)")
+        update { it.copy(movedToMac = null) }
+        return ok
+    }
+
+    suspend fun releaseOwnership() {
+        if (connection?.send(dev.podbridge.protocol.SmartRouting.ownsConnection(false)) == true) {
+            update { it.copy(controls = it.controls + (dev.podbridge.protocol.SmartRouting.CTL_OWNS_CONNECTION to (0 to 0))) }
+        }
+    }
+
+    /** Set when "Move back"/"Use on this phone" was requested while the AirPods weren't connected here. */
+    @Volatile var pendingTakeover = false
 
     /** ANC → Transparency → Adaptive → ANC (used by the tile). */
     fun nextMode(current: ListeningMode?): ListeningMode = when (current) {
