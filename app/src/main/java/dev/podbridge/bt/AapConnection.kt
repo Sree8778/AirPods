@@ -38,30 +38,42 @@ class AapConnection(
     @Volatile var isConnected = false
         private set
 
-    fun start() {
+    /**
+     * Opens the channel, retrying a few times. Once it has been open and the AirPods close it, we only
+     * reconnect if [shouldReconnect] says this phone still has their audio — otherwise reopening the
+     * control channel would pull the AirPods back for controls only (ear detection works, but sound
+     * stays on the phone speaker).
+     */
+    fun start(shouldReconnect: () -> Boolean = { true }) {
         readJob = scope.launch(Dispatchers.IO) {
             var attempt = 0
+            var everConnected = false
             while (isActive && attempt < MAX_ATTEMPTS) {
                 attempt++
                 try {
-                    connectAndRead()
+                    connectAndRead { everConnected = true }
                 } catch (e: Exception) {
                     Log.w(TAG, "AAP attempt $attempt failed", e)
                     isConnected = false
                     onStateChange(false, "${e.javaClass.simpleName}: ${e.message}")
                 }
                 closeSocket()
+                if (everConnected && !shouldReconnect()) {
+                    Log.i(TAG, "Not reopening control channel: AirPods' audio isn't on this phone")
+                    break
+                }
                 if (isActive) delay(1500L * attempt)
             }
         }
     }
 
     @SuppressLint("MissingPermission")
-    private suspend fun connectAndRead() {
+    private suspend fun connectAndRead(onOpen: () -> Unit) {
         val s = createL2capSocket(device)
         socket = s
         s.connect()
         isConnected = true
+        onOpen()
         onStateChange(true, null)
 
         send(Aap.HANDSHAKE)
