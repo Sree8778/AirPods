@@ -22,6 +22,7 @@ import androidx.core.app.NotificationCompat
 import dev.podbridge.PodBridgeApp
 import dev.podbridge.R
 import dev.podbridge.bt.AapConnection
+import dev.podbridge.bt.AudioConnector
 import dev.podbridge.bt.ProximityScanner
 import dev.podbridge.data.AppPrefs
 import dev.podbridge.data.Battery
@@ -72,6 +73,8 @@ class PodService : Service() {
     private val detector = HeadGestureDetector()
     private var currentAddress: String? = null
     private var popupShownThisConnection = false
+    private var audioLink: dev.podbridge.bt.AudioLink? = null
+    private var audioCheckJob: kotlinx.coroutines.Job? = null
     private var locationJob: kotlinx.coroutines.Job? = null
     private var lastAngleUpdate = 0L
 
@@ -148,6 +151,7 @@ class PodService : Service() {
             onStateChange = { connected, error ->
                 PodRepository.update { it.copy(controlChannelConnected = connected, controlChannelError = error) }
                 PodRepository.log(if (connected) "Control channel open" else "Control channel: ${error ?: "closed"}")
+                if (connected) ensureAudio(device)
                 if (connected) scope.launch {
                     delay(900) // let the first battery report arrive
                     maybeShowPopup()
@@ -167,7 +171,7 @@ class PodService : Service() {
             },
         ).also {
             PodRepository.connection = it
-            it.start()
+            it.start(shouldReconnect = { audioLink?.anyAudioConnected(device) == true })
         }
         requestTileRefresh()
 
@@ -526,7 +530,55 @@ class PodService : Service() {
             .build()
     }
 
+    // ───────────── Audio link: controls without audio = sound on the speaker ─────────────
+
+    /**
+     * A few seconds after the control channel opens, make sure the AirPods' audio is routed here too.
+     * If it isn't (and no other device of yours is using them), reconnect the audio; if Android won't,
+     * tell the user with a one-tap fix.
+     */
+    private fun ensureAudio(device: BluetoothDevice) {
+        val link = audioLink ?: dev.podbridge.bt.AudioLink(this).also { audioLink = it }
+        audioCheckJob?.cancel()
+        audioCheckJob = scope.launch {
+            delay(3_000)
+            repeat(2) {
+                val s = PodRepository.state.value
+                if (!s.controlChannelConnected || standby) return@launch
+                if (link.anyAudioConnected(device)) {
+                    getSystemService(NotificationManager::class.java).cancel(NO_AUDIO_NOTIF_ID)
+                    return@launch
+                }
+                if (otherHostPlaying(s) || s.movedToMac != null) return@launch // they're in use elsewhere
+                PodRepository.log("Controls connected but audio isn't — connecting audio")
+                AudioConnector.connect(this@PodService, device)
+                delay(4_000)
+            }
+            if (!link.anyAudioConnected(device) && !otherHostPlaying(PodRepository.state.value)) {
+                PodRepository.log("Audio still not connected — asking the user")
+                postNoAudioNotification()
+            }
+        }
+    }
+
+    private fun postNoAudioNotification() {
+        val fix = PendingIntent.getActivity(
+            this, 30, Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(this, PodBridgeApp.CHANNEL_SWITCH)
+            .setSmallIcon(R.drawable.ic_tile)
+            .setContentTitle("${PodRepository.state.value.deviceName ?: "AirPods"} connected without audio")
+            .setContentText("Sound is playing from the phone. Tap to fix in Bluetooth settings.")
+            .setContentIntent(fix)
+            .setAutoCancel(true)
+            .build()
+        try { getSystemService(NotificationManager::class.java).notify(NO_AUDIO_NOTIF_ID, n) } catch (_: SecurityException) {}
+    }
+
     private fun shutdown() {
+        audioCheckJob?.cancel()
+        getSystemService(NotificationManager::class.java).cancel(NO_AUDIO_NOTIF_ID)
         runCatching { getSystemService(AudioManager::class.java).unregisterAudioPlaybackCallback(playbackCallback) }
         locationJob?.cancel()
         locationJob = null
@@ -551,6 +603,8 @@ class PodService : Service() {
 
     override fun onDestroy() {
         shutdown()
+        audioLink?.close()
+        audioLink = null
         scope.cancel()
         super.onDestroy()
     }
@@ -563,6 +617,7 @@ class PodService : Service() {
         const val EXTRA_MODE = "mode"
         private const val NOTIF_ID = 1
         private const val SWITCH_NOTIF_ID = 3
+        private const val NO_AUDIO_NOTIF_ID = 4
         private const val IDLE_RELEASE_MS = 15_000L
         private const val STANDBY_MAX_MS = 3 * 60 * 60_000L
         const val ACTION_USE_HERE = "dev.podbridge.USE_HERE"
