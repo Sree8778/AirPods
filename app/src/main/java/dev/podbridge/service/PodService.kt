@@ -29,6 +29,9 @@ import dev.podbridge.data.Battery
 import dev.podbridge.data.DeviceInfo
 import dev.podbridge.data.FindSettings
 import dev.podbridge.data.SwitchSettings
+import dev.podbridge.automation.AutomationRunner
+import dev.podbridge.automation.ExternalControl
+import dev.podbridge.automation.TriggerType
 import dev.podbridge.protocol.SmartRouting
 import android.media.AudioAttributes
 import android.media.AudioManager
@@ -103,6 +106,7 @@ class PodService : Service() {
                 shutdown()
                 scope.launch {
                     WidgetSnapshot.markDisconnected(this@PodService)
+                    dev.podbridge.wear.WearSync.publish(this@PodService, PodRepository.state.value)
                     // Still right here (strong Bluetooth signal) but no longer connected to us = another
                     // device (iPad, laptop) took them. That's not "left behind".
                     val moved = !putAway && (movedKnown || stillNearby())
@@ -135,6 +139,8 @@ class PodService : Service() {
 
         val device: BluetoothDevice = getSystemService(BluetoothManager::class.java).adapter.getRemoteDevice(address)
         val name = try { device.name } catch (_: SecurityException) { null } ?: "AirPods"
+        // Switch to this pair's profile first, so battery history / last seen / EQ use its data.
+        dev.podbridge.data.Profiles.onConnected(this, address, name)
         PodRepository.reset()
         PodRepository.update { it.copy(deviceName = name, deviceAddress = address, bluetoothConnected = true) }
         PodRepository.log("Connected to $name")
@@ -152,9 +158,12 @@ class PodService : Service() {
                 PodRepository.update { it.copy(controlChannelConnected = connected, controlChannelError = error) }
                 PodRepository.log(if (connected) "Control channel open" else "Control channel: ${error ?: "closed"}")
                 if (connected) ensureAudio(device)
+                if (connected) dev.podbridge.eq.EqEngine.setRouteActive(true)
                 if (connected) scope.launch {
                     delay(900) // let the first battery report arrive
                     maybeShowPopup()
+                    // Automations: "when AirPods connect" (after their own settings have arrived, so ours win)
+                    launch { delay(1_500); AutomationRunner.fire(this@PodService, TriggerType.CONNECTED) }
                     // "Move Back" / "Use on This Phone" requested while they were on another device.
                     if (PodRepository.pendingTakeover) {
                         PodRepository.pendingTakeover = false
@@ -216,25 +225,33 @@ class PodService : Service() {
 
     private fun onAapEvent(e: AapEvent) {
         when (e) {
-            is AapEvent.Battery -> PodRepository.update { s ->
-                var next = s.copy(batteryExact = true)
-                e.entries.forEach { b ->
-                    val battery = if (b.status == BatteryStatus.DISCONNECTED) Battery(null)
-                    else Battery(b.level, b.status == BatteryStatus.CHARGING)
-                    next = when (b.component) {
-                        BatteryComponent.LEFT -> next.copy(left = battery)
-                        BatteryComponent.RIGHT -> next.copy(right = battery)
-                        // The case reports "disconnected" while the pods are out; keep the last known level.
-                        BatteryComponent.CASE -> if (battery.level == null) next else next.copy(case = battery)
-                        BatteryComponent.UNKNOWN -> next
+            is AapEvent.Battery -> {
+                PodRepository.update { s ->
+                    var next = s.copy(batteryExact = true)
+                    e.entries.forEach { b ->
+                        val battery = if (b.status == BatteryStatus.DISCONNECTED) Battery(null)
+                        else Battery(b.level, b.status == BatteryStatus.CHARGING)
+                        next = when (b.component) {
+                            BatteryComponent.LEFT -> next.copy(left = battery)
+                            BatteryComponent.RIGHT -> next.copy(right = battery)
+                            // The case reports "disconnected" while the pods are out; keep the last known level.
+                            BatteryComponent.CASE -> if (battery.level == null) next else next.copy(case = battery)
+                            BatteryComponent.UNKNOWN -> next
+                        }
                     }
+                    next
                 }
-                next
+                recordBattery()
             }
             is AapEvent.EarDetection -> {
                 media.autoPauseEnabled = AppPrefs.get(this).value.autoPause
+                val before = PodRepository.state.value.podsInEar
                 val inEar = media.onEarDetection(e.primary, e.secondary)
                 PodRepository.update { it.copy(podsInEar = inEar, earStates = e.primary to e.secondary) }
+                recordBattery()
+                // Automations: "when I put them in" / "when I take them out"
+                if (before != null && before == 0 && inEar > 0) AutomationRunner.fire(this, TriggerType.IN_EAR)
+                if (before != null && before > 0 && inEar == 0) AutomationRunner.fire(this, TriggerType.OUT_OF_EAR)
             }
             is AapEvent.Control -> {
                 PodRepository.update { it.copy(controls = it.controls + (e.identifier to (e.value to e.value2))) }
@@ -311,6 +328,9 @@ class PodService : Service() {
                 .collect { key ->
                     if (currentAddress == null) return@collect
                     try { nm.notify(NOTIF_ID, buildNotification(PodRepository.state.value)) } catch (_: SecurityException) {}
+                    ExternalControl.broadcastState(this@PodService, PodRepository.state.value)
+                    dev.podbridge.data.Profiles.updateFromState(this@PodService, PodRepository.state.value)
+                    dev.podbridge.wear.WearSync.publish(this@PodService, PodRepository.state.value)
                     WidgetSnapshot.save(
                         this@PodService,
                         WidgetSnapshot(key.name ?: "AirPods", connected = true, left = key.l, right = key.r, case = key.c),
@@ -530,6 +550,20 @@ class PodService : Service() {
             .build()
     }
 
+    /** Battery health: log exact levels (from the control channel) for the drain analysis. */
+    private fun recordBattery() {
+        val s = PodRepository.state.value
+        if (!s.batteryExact) return
+        dev.podbridge.battery.BatteryHistory.get(this).record(
+            dev.podbridge.battery.BatterySample(
+                time = System.currentTimeMillis(),
+                left = s.left.level ?: -1, right = s.right.level ?: -1, case = s.case.level ?: -1,
+                leftCharging = s.left.charging, rightCharging = s.right.charging,
+                inEar = s.podsInEar ?: 0,
+            )
+        )
+    }
+
     // ───────────── Audio link: controls without audio = sound on the speaker ─────────────
 
     /**
@@ -577,6 +611,7 @@ class PodService : Service() {
     }
 
     private fun shutdown() {
+        dev.podbridge.eq.EqEngine.setRouteActive(false)
         audioCheckJob?.cancel()
         getSystemService(NotificationManager::class.java).cancel(NO_AUDIO_NOTIF_ID)
         runCatching { getSystemService(AudioManager::class.java).unregisterAudioPlaybackCallback(playbackCallback) }

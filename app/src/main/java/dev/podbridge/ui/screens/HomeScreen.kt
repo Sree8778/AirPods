@@ -25,6 +25,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import dev.podbridge.data.AppPrefs
@@ -62,17 +64,30 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
         Modifier.fillMaxSize().verticalScroll(scroll)
             .statusBarsPadding().navigationBarsPadding().padding(bottom = 32.dp)
     ) {
+        val pairs by dev.podbridge.data.Profiles.list.collectAsState()
+        val currentPair by dev.podbridge.data.Profiles.current.collectAsState()
+        val profile = pairs.firstOrNull { it.address == currentPair }
+        val viewingOther = profile != null && s.deviceAddress != null && s.deviceAddress != profile.address
         Spacer(Modifier.height(24.dp))
         LargeTitle(
-            s.deviceName ?: "AirPods",
+            if (viewingOther || !s.bluetoothConnected) profile?.name ?: s.deviceName ?: "AirPods" else s.deviceName ?: "AirPods",
             when {
+                viewingOther -> "Not connected · ${profile?.modelName ?: "AirPods"}"
                 live -> "Connected · ${s.modelName}"
                 s.bluetoothConnected -> "Connected · limited controls"
+                profile?.lastConnected?.let { it > 0 } == true ->
+                    "Not connected · last used ${android.text.format.DateUtils.getRelativeTimeSpanString(profile.lastConnected)}"
                 else -> "Not connected"
             },
         )
+        if (pairs.size > 1) Text(
+            "${pairs.size} pairs · Switch",
+            style = Type.subhead, color = p.accent,
+            modifier = Modifier.padding(start = 20.dp).clip(RoundedCornerShape(6.dp))
+                .clickable { navigate(Route.MY_AIRPODS) }.padding(vertical = 4.dp),
+        )
 
-        HeroCard(s)
+        HeroCard(s, profile.takeIf { viewingOther || !s.bluetoothConnected })
 
         DevicesSection(actions)
 
@@ -121,6 +136,29 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
                 "Personalised Volume", s.flag(Control.ADAPTIVE_VOLUME) == true, enabled = live,
                 icon = Icons.Default.GraphicEq, iconColor = p.pink,
                 onCheckedChange = { on -> scope.launch { PodRepository.setToggle(Control.ADAPTIVE_VOLUME, on) } },
+            )
+        }
+
+        // ── Sound ──
+        val pair by dev.podbridge.data.Profiles.current.collectAsState()
+        val eq by remember(pair) { dev.podbridge.eq.EqSettings.get(context) }.config.collectAsState()
+        Section(header = "Sound") {
+            ListRow(
+                "Equalizer", icon = Icons.Default.Equalizer, iconColor = p.orange,
+                value = if (eq.enabled) eq.displayName() else "Off", chevron = true,
+                onClick = { navigate(Route.EQUALIZER) },
+            )
+            Divider(62.dp)
+            val autos by remember { dev.podbridge.automation.AutomationStore.get(context) }.items.collectAsState()
+            ListRow(
+                "Automations", icon = Icons.Default.AutoMode, iconColor = p.indigo,
+                value = autos.count { it.enabled }.takeIf { it > 0 }?.toString() ?: "None", chevron = true,
+                onClick = { navigate(Route.AUTOMATIONS) },
+            )
+            Divider(62.dp)
+            ListRow(
+                "Battery Health", icon = Icons.Default.BatteryFull, iconColor = p.green, chevron = true,
+                onClick = { navigate(Route.BATTERY_HEALTH) },
             )
         }
 
@@ -176,6 +214,9 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
         }
 
         Section {
+            ListRow("My AirPods", icon = Icons.Default.Headphones, iconColor = p.gray, chevron = true,
+                value = pairs.size.takeIf { it > 0 }?.toString(), onClick = { navigate(Route.MY_AIRPODS) })
+            Divider(62.dp)
             ListRow("Find My AirPods", icon = Icons.Default.MyLocation, iconColor = p.green, chevron = true,
                 onClick = { navigate(Route.FIND) })
             Divider(62.dp)
@@ -218,9 +259,9 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
 private fun holdLabel(v: Int) = if (v == Control.CLICK_HOLD_ASSISTANT) "Voice Assistant" else "Noise Control"
 
 @Composable
-private fun HeroCard(s: PodState) {
+private fun HeroCard(s: PodState, offline: dev.podbridge.data.PairProfile? = null) {
     val p = LocalPalette.current
-    val connected = s.bluetoothConnected
+    val connected = s.bluetoothConnected && offline == null
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)
             .clip(RoundedCornerShape(22.dp)).background(p.card).padding(vertical = 22.dp),
@@ -236,6 +277,17 @@ private fun HeroCard(s: PodState) {
             }
             if (!s.batteryExact) Text(
                 "Approximate", style = Type.caption, color = p.tertiaryLabel, modifier = Modifier.padding(top = 10.dp),
+            )
+        } else if (offline != null && (offline.lastLeft != null || offline.lastRight != null || offline.lastCase != null)) {
+            // A pair that isn't connected: show what we last saw, dimmed.
+            Row(Modifier.fillMaxWidth().alpha(0.6f), horizontalArrangement = Arrangement.SpaceEvenly) {
+                BatteryRing("Left", offline.lastLeft, false) { BudGlyph(Modifier.size(30.dp), left = true) }
+                BatteryRing("Case", offline.lastCase, false) { CaseGlyph(Modifier.size(34.dp)) }
+                BatteryRing("Right", offline.lastRight, false) { BudGlyph(Modifier.size(30.dp), left = false) }
+            }
+            Text(
+                "Last known · ${android.text.format.DateUtils.getRelativeTimeSpanString(offline.lastConnected)}",
+                style = Type.caption, color = p.tertiaryLabel, modifier = Modifier.padding(top = 10.dp),
             )
         } else {
             Text("Not Connected", style = Type.title3, color = p.label)

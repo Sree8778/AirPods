@@ -41,6 +41,12 @@ import dev.podbridge.ui.screens.AccessibilityScreen
 import dev.podbridge.ui.screens.DebugScreen
 import dev.podbridge.ui.screens.FindScreen
 import dev.podbridge.ui.screens.FindNearbyScreen
+import dev.podbridge.ui.screens.EqualizerScreen
+import dev.podbridge.ui.screens.AutomationsScreen
+import dev.podbridge.ui.screens.BatteryHealthScreen
+import dev.podbridge.ui.screens.MyAirPodsScreen
+import dev.podbridge.ui.screens.AutomationEditScreen
+import dev.podbridge.ui.screens.HearingTestScreen
 import dev.podbridge.ui.screens.HeadGesturesScreen
 import dev.podbridge.ui.screens.HomeScreen
 import dev.podbridge.ui.screens.OnboardingScreen
@@ -48,7 +54,7 @@ import dev.podbridge.ui.screens.PressHoldScreen
 import dev.podbridge.ui.theme.PodTheme
 import java.util.regex.Pattern
 
-enum class Route { HOME, PRESS_HOLD, ACCESSIBILITY, HEAD_GESTURES, FIND, FIND_NEARBY, DEBUG }
+enum class Route { HOME, PRESS_HOLD, ACCESSIBILITY, HEAD_GESTURES, FIND, FIND_NEARBY, EQUALIZER, HEARING_TEST, AUTOMATIONS, AUTOMATION_EDIT, BATTERY_HEALTH, MY_AIRPODS, DEBUG }
 
 /** Things screens need the Activity for (permissions, system settings, companion pairing). */
 data class AppActions(
@@ -64,6 +70,7 @@ data class AppActions(
 
 class MainActivity : ComponentActivity() {
     private var stack by mutableStateOf(listOf(Route.HOME))
+    private var editingAutomation: String? by mutableStateOf(null)
     private var permissionsGranted by mutableStateOf(false)
     private var companionActive by mutableStateOf(false)
     private var resumeTick by mutableStateOf(0)
@@ -132,6 +139,12 @@ class MainActivity : ComponentActivity() {
                         Route.HEAD_GESTURES -> HeadGesturesScreen(back)
                         Route.FIND -> FindScreen(back, actions.openAppSettings) { stack = stack + Route.FIND_NEARBY }
                         Route.FIND_NEARBY -> FindNearbyScreen(back)
+                        Route.EQUALIZER -> EqualizerScreen(back) { stack = stack + Route.HEARING_TEST }
+                        Route.HEARING_TEST -> HearingTestScreen(back) { stack = stack.dropLast(1) }
+                        Route.AUTOMATIONS -> AutomationsScreen(back) { id -> editingAutomation = id; stack = stack + Route.AUTOMATION_EDIT }
+                        Route.AUTOMATION_EDIT -> AutomationEditScreen(editingAutomation, back)
+                        Route.BATTERY_HEALTH -> BatteryHealthScreen(back)
+                        Route.MY_AIRPODS -> MyAirPodsScreen(back)
                         Route.DEBUG -> DebugScreen(back)
                     }
                 }

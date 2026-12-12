@@ -24,8 +24,8 @@ data class LastSeen(
  * Our stand-in for Find My's "last known location": where the phone was when the AirPods were last
  * with it. Updated periodically while connected, and on every disconnect.
  */
-class LastSeenStore private constructor(context: Context) {
-    private val prefs = context.getSharedPreferences("last_seen", Context.MODE_PRIVATE)
+class LastSeenStore private constructor(context: Context, address: String?) {
+    private val prefs = context.getSharedPreferences(dev.podbridge.data.Profiles.prefsName("last_seen", address), Context.MODE_PRIVATE)
     private val _entries = MutableStateFlow(load())
     val entries: StateFlow<List<LastSeen>> = _entries
 
@@ -78,9 +78,13 @@ class LastSeenStore private constructor(context: Context) {
     companion object {
         private const val KEY = "entries"
         private const val MAX = 30
-        @Volatile private var instance: LastSeenStore? = null
-        fun get(context: Context) = instance ?: synchronized(this) {
-            instance ?: LastSeenStore(context.applicationContext).also { instance = it }
+        private val instances = java.util.concurrent.ConcurrentHashMap<String, LastSeenStore>()
+
+        /** Last-seen history for the current pair of AirPods (see Profiles). */
+        fun get(context: Context): LastSeenStore {
+            Profiles.init(context)
+            val address = Profiles.current.value
+            return instances.getOrPut(address ?: "") { LastSeenStore(context.applicationContext, address) }
         }
     }
 }

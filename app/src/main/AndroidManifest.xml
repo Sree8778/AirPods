@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Equalizer: attach audio effects to music apps' sessions -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- Battery pop-up over other apps -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -100,6 +102,32 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/battery_widget_info" />
+        </receiver>
+
+        <!-- Commands from the PodBridge watch app (Wear OS Data Layer; only from paired watches running our app) -->
+        <service
+            android:name=".wear.PhoneWearListener"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/podbridge" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".automation.AutomationAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Tasker & co. Ignored unless the user turns on "Allow Other Apps". -->
+        <receiver
+            android:name=".automation.ExternalControlReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="dev.podbridge.action.SET_MODE" />
+                <action android:name="dev.podbridge.action.SET_CONVERSATION_AWARENESS" />
+                <action android:name="dev.podbridge.action.SET_EQ" />
+                <action android:name="dev.podbridge.action.USE_HERE" />
+            </intent-filter>
         </receiver>
 
         <receiver

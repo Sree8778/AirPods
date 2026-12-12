@@ -47,6 +47,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.browser:browser:1.8.0")
+    // Galaxy Watch / Wear OS companion: sync state and receive commands
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     // OpenStreetMap map view for the Find My map (no API key needed)
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("androidx.savedstate:savedstate-ktx:1.3.0")

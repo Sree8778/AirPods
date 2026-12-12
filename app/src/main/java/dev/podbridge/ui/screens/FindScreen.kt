@@ -53,7 +53,8 @@ fun FindScreen(onBack: () -> Unit, openAppSettings: () -> Unit, openNearby: () -
     val p = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val store = remember { LastSeenStore.get(context) }
+    val pair by dev.podbridge.data.Profiles.current.collectAsState()
+    val store = remember(pair) { LastSeenStore.get(context) }
     val settings = remember { FindSettings.get(context) }
     val entries by store.entries.collectAsState()
     val cfg by settings.config.collectAsState()
