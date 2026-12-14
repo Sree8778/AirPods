@@ -53,6 +53,12 @@ data class Automation(
 ) {
     val hasActions get() = mode != null || conversationAwareness != null || eq != null || volume != null
 
+    /** Same trigger and actions, ignoring id / enabled (used to hide suggestions already added). */
+    fun sameRuleAs(o: Automation): Boolean =
+        trigger == o.trigger && mode == o.mode && conversationAwareness == o.conversationAwareness &&
+            eq == o.eq && volume == o.volume &&
+            (trigger != TriggerType.TIME || (hour == o.hour && minute == o.minute))
+
     fun whenText(): String = when (trigger) {
         TriggerType.TIME -> "At %d:%02d %s, %s".format(
             if (hour % 12 == 0) 12 else hour % 12, minute, if (hour < 12) "AM" else "PM", Days.describe(days),

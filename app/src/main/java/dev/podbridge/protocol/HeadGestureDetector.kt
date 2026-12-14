@@ -8,12 +8,16 @@ import kotlin.math.abs
  * Orientation channels o2/o3 combine into pitch and yaw (same mixing the community docs use):
  *   pitch = (o2 + o3) / 2,  yaw = (o2 - o3) / 2,  scaled so 32000 ≈ 180°.
  * Within a sliding window we count how many times each axis swings across its midpoint
- * (with hysteresis). A nod is ≥2 swings on pitch that clearly dominate yaw; a shake the reverse.
+ * (with hysteresis). Only a deliberate gesture counts: a nod needs down-up-down (≥3 swings,
+ * counting the move away from rest) of at least ~12° on pitch with little yaw, a shake the
+ * reverse. A single glance down and back, looking around, or walking do not trigger it.
  */
 class HeadGestureDetector(
     private val windowMillis: Long = 1600,
-    private val minRangeDegrees: Float = 9f,
-    private val dominance: Float = 1.6f,
+    private val minRangeDegrees: Float = 12f,
+    private val minSwings: Int = 3,
+    private val dominance: Float = 2.0f,
+    private val cooldownMillis: Long = 2000,
 ) {
     enum class Gesture { NOD, SHAKE }
 
@@ -46,12 +50,12 @@ class HeadGestureDetector(
         val y = oscillation(samples.map { it.yaw })
 
         val gesture = when {
-            p.swings >= 2 && p.range >= minRangeDegrees && p.range > y.range * dominance -> Gesture.NOD
-            y.swings >= 2 && y.range >= minRangeDegrees && y.range > p.range * dominance -> Gesture.SHAKE
+            p.swings >= minSwings && p.range >= minRangeDegrees && p.range > y.range * dominance -> Gesture.NOD
+            y.swings >= minSwings && y.range >= minRangeDegrees && y.range > p.range * dominance -> Gesture.SHAKE
             else -> null
         }
         if (gesture != null) {
-            cooldownUntil = timeMillis + 1500
+            cooldownUntil = timeMillis + cooldownMillis
             samples.clear()
         }
         return gesture
@@ -64,7 +68,7 @@ class HeadGestureDetector(
         val min = values.min()
         val range = max - min
         val mid = (max + min) / 2f
-        val h = range * 0.25f
+        val h = range * 0.3f // each swing must travel most of the way
         var state = 0 // -1 below, +1 above
         var swings = 0
         for (v in values) {

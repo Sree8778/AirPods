@@ -69,18 +69,23 @@ fun AutomationsScreen(onBack: () -> Unit, edit: (String?) -> Unit) {
             ListRow("New Automation", icon = Icons.Default.Add, iconColor = p.green, titleColor = p.accent, onClick = { edit(null) })
         }
 
-        if (items.isEmpty()) Section(header = "Suggestions") {
-            Suggestion("Noise Cancellation when I put them in", Icons.Default.Hearing) {
-                store.upsert(Automation(trigger = TriggerType.IN_EAR, mode = ListeningMode.NOISE_CANCELLATION))
-            }
-            Divider(62.dp)
-            Suggestion("Transparency and Podcast EQ when they connect", Icons.Default.BluetoothConnected) {
-                store.upsert(Automation(trigger = TriggerType.CONNECTED, mode = ListeningMode.TRANSPARENCY, eq = "spoken"))
-            }
-            Divider(62.dp)
-            Suggestion("Quieter Late Night sound at 10 PM", Icons.Default.Bedtime) {
-                store.upsert(Automation(trigger = TriggerType.TIME, hour = 22, minute = 0, eq = "late_night", volume = 40))
-                AutomationRunner.reschedule(context)
+        // Suggestions stay visible until each one has been added (matching trigger + actions).
+        val suggestions = listOf(
+            Triple("Noise Cancellation when I put them in", Icons.Default.Hearing,
+                Automation(trigger = TriggerType.IN_EAR, mode = ListeningMode.NOISE_CANCELLATION)),
+            Triple("Transparency and Podcast EQ when they connect", Icons.Default.BluetoothConnected,
+                Automation(trigger = TriggerType.CONNECTED, mode = ListeningMode.TRANSPARENCY, eq = "spoken")),
+            Triple("Quieter Late Night sound at 10 PM", Icons.Default.Bedtime,
+                Automation(trigger = TriggerType.TIME, hour = 22, minute = 0, eq = "late_night", volume = 40)),
+        ).filter { (_, _, template) -> items.none { it.sameRuleAs(template) } }
+
+        if (suggestions.isNotEmpty()) Section(header = "Suggestions", footer = "Tap + to add one. You can edit it afterwards.") {
+            suggestions.forEachIndexed { i, (title, icon, template) ->
+                if (i > 0) Divider(62.dp)
+                Suggestion(title, icon) {
+                    store.upsert(template.copy(id = java.util.UUID.randomUUID().toString()))
+                    if (template.trigger == TriggerType.TIME) AutomationRunner.reschedule(context)
+                }
             }
         }
 

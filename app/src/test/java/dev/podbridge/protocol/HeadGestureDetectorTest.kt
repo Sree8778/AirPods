@@ -10,12 +10,19 @@ class HeadGestureDetectorTest {
     // 1° ≈ 32000/180 raw units
     private fun raw(deg: Double) = (deg * 32000 / 180).toInt()
 
-    /** Feeds a ~2.5 Hz oscillation of the given amplitude on pitch or yaw for 1.2 s at 50 Hz. */
-    private fun run(d: HeadGestureDetector, pitchAmp: Double, yawAmp: Double): HeadGestureDetector.Gesture? {
+    /**
+     * Feeds an oscillation of the given amplitude on pitch or yaw at 50 Hz: [cycles] full
+     * cycles at [hz], then the head held still for the rest of [totalMillis].
+     */
+    private fun run(
+        d: HeadGestureDetector, pitchAmp: Double, yawAmp: Double,
+        hz: Double = 2.5, cycles: Double = 3.0, totalMillis: Long = 2000,
+    ): HeadGestureDetector.Gesture? {
         var result: HeadGestureDetector.Gesture? = null
-        for (i in 0 until 60) {
+        val moveMillis = cycles / hz * 1000
+        for (i in 0 until (totalMillis / 20).toInt()) {
             val t = i * 20L
-            val phase = sin(2 * PI * 2.5 * t / 1000.0)
+            val phase = if (t <= moveMillis) sin(2 * PI * hz * t / 1000.0) else 0.0
             val pitch = pitchAmp * phase
             val yaw = yawAmp * phase
             // pitch = (o2+o3)/2, yaw = (o2-o3)/2  =>  o2 = pitch+yaw, o3 = pitch-yaw
@@ -32,4 +39,26 @@ class HeadGestureDetectorTest {
     @Test fun ignoresSmallMovements() = assertNull(run(HeadGestureDetector(), 2.0, 2.0))
 
     @Test fun ignoresDiagonalMovement() = assertNull(run(HeadGestureDetector(), 12.0, 12.0))
+
+    @Test fun ignoresSingleDip() = assertNull(run(HeadGestureDetector(), 15.0, 1.0, cycles = 1.0))
+
+    @Test fun ignoresSmallNods() = assertNull(run(HeadGestureDetector(), 4.5, 0.5))
+
+    @Test fun ignoresWalkingBob() = assertNull(run(HeadGestureDetector(), 4.0, 1.0, hz = 2.0, cycles = 6.0, totalMillis = 4000))
+
+    @Test fun ignoresLookingDown() {
+        val d = HeadGestureDetector()
+        var result: HeadGestureDetector.Gesture? = null
+        for (i in 0 until 100) {
+            val t = i * 20L
+            val pitch = -30.0 * minOf(1.0, t / 1000.0)
+            d.onSample(raw(pitch), raw(pitch), t)?.let { result = it }
+        }
+        assertNull(result)
+    }
+
+    @Test fun ignoresLookingAround() {
+        // Turn left, then right, at a relaxed pace: one slow sweep, not a shake.
+        assertNull(run(HeadGestureDetector(), 0.5, 35.0, hz = 0.5, cycles = 1.0, totalMillis = 3000))
+    }
 }
