@@ -112,9 +112,14 @@ private fun PopupContent(onGone: () -> Unit) {
         delay(400)
         onGone()
     }
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(10.dp)) {
+    // Centred card at phone width on landscape, foldable and tablet screens.
+    Box(
+        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(10.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
         AnimatedVisibility(
             visible = visible,
+            modifier = Modifier.widthIn(max = 480.dp),
             enter = slideInVertically(spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessLow)) { it },
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(300)),
         ) {

@@ -7,6 +7,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.podbridge.service.FindSound
@@ -98,27 +100,27 @@ fun FindNearbyScreen(onClose: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Default.Close, "Close", tint = Color.White, modifier = Modifier.size(20.dp)) }
 
-        Column(Modifier.fillMaxSize().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(72.dp))
-            Text("Finding", style = Type.subhead, color = Color.White.copy(alpha = 0.7f))
-            Text(name, style = Type.title2, color = Color.White, textAlign = TextAlign.Center)
-
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(320.dp)) {
-                    val r = size.minDimension / 2
-                    if (signal == null) {
-                        for (k in 0..2) {
-                            val f = (t + k / 3f) % 1f
-                            drawCircle(Color.White.copy(alpha = (1 - f) * 0.3f), r * f, style = Stroke(2.dp.toPx()))
-                        }
-                    } else {
-                        val core = r * (0.18f + 0.62f * closeness)
-                        drawCircle(Color.White.copy(alpha = 0.10f), core + r * 0.12f * (1 - t))
-                        drawCircle(Color.White.copy(alpha = 0.92f), core)
+        val bigSize = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 400) 0.75f else 1f
+        val radar: @Composable (Modifier) -> Unit = { modifier ->
+            Canvas(modifier) {
+                val r = size.minDimension / 2
+                if (signal == null) {
+                    for (k in 0..2) {
+                        val f = (t + k / 3f) % 1f
+                        drawCircle(Color.White.copy(alpha = (1 - f) * 0.3f), r * f, style = Stroke(2.dp.toPx()))
                     }
+                } else {
+                    val core = r * (0.18f + 0.62f * closeness)
+                    drawCircle(Color.White.copy(alpha = 0.10f), core + r * 0.12f * (1 - t))
+                    drawCircle(Color.White.copy(alpha = 0.92f), core)
                 }
             }
-
+        }
+        val title: @Composable ColumnScope.() -> Unit = {
+            Text("Finding", style = Type.subhead, color = Color.White.copy(alpha = 0.7f))
+            Text(name, style = Type.title2, color = Color.White, textAlign = TextAlign.Center)
+        }
+        val info: @Composable ColumnScope.() -> Unit = {
             val big = when {
                 signal == null && connected -> "Connected"
                 signal == null -> "Searching…"
@@ -126,7 +128,10 @@ fun FindNearbyScreen(onClose: () -> Unit) {
                 distance < 10 -> "%.1f m".format(distance)
                 else -> "Far"
             }
-            Text(big, style = TextStyle(fontSize = if (big.length > 6) 44.sp else 64.sp, fontWeight = FontWeight.Bold, color = Color.White))
+            Text(
+                big, maxLines = 1, softWrap = false,
+                style = TextStyle(fontSize = (if (big.length > 6) 44f else 64f).times(bigSize).sp, fontWeight = FontWeight.Bold, color = Color.White),
+            )
             Text(
                 when {
                     signal == null && connected -> "Your AirPods are within Bluetooth range.\nPlay a sound to hear where they are."
@@ -158,7 +163,50 @@ fun FindNearbyScreen(onClose: () -> Unit) {
                 "Distance is estimated from Bluetooth signal strength.",
                 style = Type.footnote, color = Color.White.copy(alpha = 0.5f), textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(28.dp))
+        }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compactHeight = maxHeight < 600.dp
+            val tiny = maxHeight < 480.dp   // flip-phone cover screens, split screen
+            val radarSize = minOf(maxWidth * 0.5f, 160.dp)
+            if (maxWidth > maxHeight && maxWidth >= 560.dp) {
+                // Landscape: radar on the left, details on the right.
+                Row(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                        radar(Modifier.sizeIn(maxWidth = 320.dp, maxHeight = 320.dp).fillMaxSize().aspectRatio(1f))
+                    }
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    ) {
+                        title()
+                        Spacer(Modifier.height(12.dp))
+                        Column(Modifier.widthIn(max = 480.dp), horizontalAlignment = Alignment.CenterHorizontally) { info() }
+                    }
+                }
+            } else {
+                if (tiny) {
+                    // Small square-ish screens: everything scrolls, smaller radar.
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Spacer(Modifier.height(52.dp))
+                        title()
+                        radar(Modifier.padding(vertical = 8.dp).size(radarSize))
+                        info()
+                    }
+                } else Column(
+                    Modifier.fillMaxSize().padding(horizontal = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Spacer(Modifier.height(if (compactHeight) 56.dp else 72.dp))
+                    title()
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        radar(Modifier.sizeIn(maxWidth = 320.dp, maxHeight = 320.dp).fillMaxSize().aspectRatio(1f))
+                    }
+                    Column(Modifier.widthIn(max = 480.dp), horizontalAlignment = Alignment.CenterHorizontally) { info() }
+                }
+            }
         }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,8 +41,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -62,15 +65,36 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.podbridge.ui.theme.LocalPalette
 import dev.podbridge.ui.theme.Type
+
+// ───────────────────────────── Adaptive layout ─────────────────────────────
+
+/** Widest a page's content gets; on tablets, foldables and landscape phones it is centred. */
+val MaxContentWidth = 640.dp
+
+/**
+ * Fills the screen with [background], keeps content clear of side cut-outs and side
+ * navigation bars in landscape, and centres it at [MaxContentWidth] on wide screens.
+ */
+@Composable
+fun AdaptiveFrame(background: Color, fullBleed: Boolean = false, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.TopCenter) {
+        if (fullBleed) content()
+        else Box(
+            Modifier.fillMaxHeight().widthIn(max = MaxContentWidth)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+        ) { content() }
+    }
+}
 
 // ───────────────────────────── Navigation bar ─────────────────────────────
 
 @Composable
 fun NavBar(title: String, backLabel: String?, onBack: (() -> Unit)?) {
     val p = LocalPalette.current
-    Box(Modifier.fillMaxWidth().statusBarsPadding().height(44.dp)) {
+    Box(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 44.dp)) {
         if (onBack != null) {
             Row(
                 Modifier.align(Alignment.CenterStart).clip(RoundedCornerShape(8.dp)).clickable(onClick = onBack)
@@ -81,7 +105,11 @@ fun NavBar(title: String, backLabel: String?, onBack: (() -> Unit)?) {
                 if (backLabel != null) Text(backLabel, style = Type.body, color = p.accent)
             }
         }
-        Text(title, style = Type.headline, color = p.label, modifier = Modifier.align(Alignment.Center))
+        Text(
+            title, style = Type.headline, color = p.label, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = if (backLabel != null) 110.dp else 56.dp),
+        )
     }
 }
 
@@ -170,7 +198,12 @@ fun ListRow(
             Text(title, style = Type.body, color = titleColor)
             if (subtitle != null) Text(subtitle, style = Type.footnote, color = p.secondaryLabel)
         }
-        if (value != null) Text(value, style = Type.body, color = p.secondaryLabel, maxLines = 1)
+        // Shares the width with the title so long values (or large text) never squeeze the title.
+        if (value != null) Text(
+            value, style = Type.body, color = p.secondaryLabel, maxLines = 1, textAlign = TextAlign.End,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).padding(start = 12.dp),
+        )
         trailing?.invoke()
         if (chevron) Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.tertiaryLabel,
@@ -286,16 +319,28 @@ fun <T> IconSegmented(
             w * index.coerceAtLeast(0),
             animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "pill",
         )
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val labelScale = remember(segments, w, density) {
+            val widest = segments.flatMap { it.label.split(' ') }
+                .maxOfOrNull { measurer.measure(it, Type.captionBold, softWrap = false).size.width } ?: 0
+            val room = with(density) { (w - 8.dp).toPx() }
+            if (widest <= 0) 1f else (room / widest).coerceIn(0.5f, 1f)
+        }
+        var rowHeight by remember { androidx.compose.runtime.mutableStateOf(78.dp) }
         if (index >= 0) Box(
-            Modifier.offset(x = x).width(w).height(78.dp).shadow(2.dp, RoundedCornerShape(11.dp))
+            Modifier.offset(x = x).width(w).height(rowHeight).shadow(2.dp, RoundedCornerShape(11.dp))
                 .clip(RoundedCornerShape(11.dp)).background(if (p.dark) Color(0xFF3A3A3C) else Color.White)
         )
-        Row(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+                .onSizeChanged { rowHeight = with(density) { it.height.toDp() } },
+        ) {
             segments.forEachIndexed { i, seg ->
                 val isSel = i == index
                 val tint = if (isSel) p.accent else p.secondaryLabel
                 Column(
-                    Modifier.weight(1f).height(78.dp).clip(RoundedCornerShape(11.dp))
+                    Modifier.weight(1f).heightIn(min = 78.dp).fillMaxHeight().clip(RoundedCornerShape(11.dp))
                         .clickable(remember { MutableInteractionSource() }, indication = null, enabled = enabled) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onSelect(seg.value)
@@ -305,9 +350,14 @@ fun <T> IconSegmented(
                 ) {
                     Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { seg.icon(tint) }
                     Spacer(Modifier.height(6.dp))
+                    // One word per line; all labels share a size that fits the longest word, so
+                    // small screens or large text shrink them instead of breaking "Transparency".
+                    val style = if (isSel) Type.captionBold else Type.caption
                     Text(
-                        seg.label, style = if (isSel) Type.captionBold else Type.caption,
-                        color = if (isSel) p.label else p.secondaryLabel, textAlign = TextAlign.Center, maxLines = 2,
+                        seg.label.replace(' ', '\n'),
+                        style = style.copy(fontSize = style.fontSize * labelScale),
+                        color = if (isSel) p.label else p.secondaryLabel, textAlign = TextAlign.Center,
+                        softWrap = false, maxLines = 2,
                     )
                 }
             }
@@ -357,12 +407,12 @@ fun PillButton(text: String, modifier: Modifier = Modifier, color: Color = Local
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "btn")
     Box(
-        modifier.fillMaxWidth().height(52.dp)
+        modifier.fillMaxWidth().heightIn(min = 52.dp)
             .graphicsScale(scale)
             .clip(RoundedCornerShape(14.dp)).background(color)
             .clickable(interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = Type.headline, color = Color.White) }
+    ) { Text(text, style = Type.headline, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
 }
 
 fun Modifier.graphicsScale(s: Float) = this.graphicsLayer { scaleX = s; scaleY = s }

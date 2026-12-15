@@ -240,10 +240,11 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
         // Status-bar scrim + compact title
         val scrimAlpha = if (scroll.value > 0) 0.96f else 0f
         Column(Modifier.fillMaxWidth().background(p.background.copy(alpha = scrimAlpha))) {
-            Box(Modifier.fillMaxWidth().statusBarsPadding().height(if (headerAlpha > 0f) 44.dp else 0.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = if (headerAlpha > 0f) 44.dp else 0.dp, max = if (headerAlpha > 0f) 80.dp else 0.dp), contentAlignment = Alignment.Center) {
                 Text(
                     s.deviceName ?: "AirPods", style = Type.headline, color = p.label, maxLines = 1,
-                    modifier = Modifier.graphicsLayer { alpha = headerAlpha },
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = headerAlpha },
                 )
             }
             Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.separator.copy(alpha = headerAlpha)))

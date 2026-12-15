@@ -68,6 +68,9 @@ data class AppActions(
     val useOnThisPhone: () -> Unit,
 )
 
+private const val KEY_STACK = "nav_stack"
+private const val KEY_EDITING = "editing_automation"
+
 class MainActivity : ComponentActivity() {
     private var stack by mutableStateOf(listOf(Route.HOME))
     private var editingAutomation: String? by mutableStateOf(null)
@@ -90,15 +93,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        savedInstanceState?.let { b ->
+            b.getStringArrayList(KEY_STACK)?.mapNotNull { n -> Route.entries.firstOrNull { it.name == n } }
+                ?.takeIf { it.isNotEmpty() }?.let { stack = it }
+            editingAutomation = b.getString(KEY_EDITING)
+        }
         enableEdgeToEdge()
-        handleIntent(intent)
+        if (savedInstanceState == null) handleIntent(intent)  // not again after rotate/fold
         refresh()
 
         setContent {
             PodTheme {
                 @Suppress("UNUSED_VARIABLE") val tick = resumeTick // re-read permission state on resume
                 if (!permissionsGranted) {
-                    OnboardingScreen(onContinue = { corePermissions.launch(CORE_PERMISSIONS) })
+                    dev.podbridge.ui.components.AdaptiveFrame(dev.podbridge.ui.theme.LocalPalette.current.background) {
+                        OnboardingScreen(onContinue = { corePermissions.launch(CORE_PERMISSIONS) })
+                    }
                     return@PodTheme
                 }
                 val actions = AppActions(
@@ -132,6 +142,10 @@ class MainActivity : ComponentActivity() {
                     },
                     label = "nav",
                 ) { s ->
+                    dev.podbridge.ui.components.AdaptiveFrame(
+                        dev.podbridge.ui.theme.LocalPalette.current.background,
+                        fullBleed = s.last() == Route.FIND_NEARBY,
+                    ) {
                     when (s.last()) {
                         Route.HOME -> HomeScreen(actions) { stack = stack + it }
                         Route.PRESS_HOLD -> PressHoldScreen(back)
@@ -147,9 +161,16 @@ class MainActivity : ComponentActivity() {
                         Route.MY_AIRPODS -> MyAirPodsScreen(back)
                         Route.DEBUG -> DebugScreen(back)
                     }
+                    }
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_STACK, ArrayList(stack.map { it.name }))
+        outState.putString(KEY_EDITING, editingAutomation)
     }
 
     override fun onNewIntent(intent: Intent) {
