@@ -245,12 +245,16 @@ private fun LastSeenMap(e: LastSeen, dark: Boolean) {
                     isTilesScaledToDpi = true
                     controller.setZoom(17.5)
                     if (dark) overlayManager.tilesOverlay.setColorFilter(TilesOverlay.INVERT_COLORS)
+                    // Required by OpenStreetMap's licence and tile policy: "© OpenStreetMap contributors".
+                    overlays.add(org.osmdroid.views.overlay.CopyrightOverlay(ctx).apply {
+                        setTextColor(if (dark) android.graphics.Color.LTGRAY else android.graphics.Color.DKGRAY)
+                    })
                 })
             }
         },
         update = { frame ->
             val map = frame.getChildAt(0) as MapView
-            map.overlays.removeAll { it is Marker }
+            map.overlays.removeAll { it is Marker }  // keeps the copyright overlay
             map.overlays.add(Marker(map).apply {
                 position = point
                 icon = ContextCompat.getDrawable(map.context, R.drawable.ic_map_pin)
