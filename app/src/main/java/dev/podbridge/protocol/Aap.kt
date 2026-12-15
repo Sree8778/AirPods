@@ -66,7 +66,8 @@ object Aap {
             OP_CONVERSATION_AWARENESS ->
                 if (packet.size >= 10) AapEvent.ConversationActivity(packet.u(9)) else AapEvent.Unknown(opcode, packet)
             OP_HEAD_TRACKING ->
-                if (packet.size >= 70) AapEvent.HeadTracking(
+                // Same opcode carries heart-rate service announcements, which can be just as long.
+                if (packet.size >= 70 && !HeartRate.isServiceMetadata(packet)) AapEvent.HeadTracking(
                     o1 = packet.s16(43), o2 = packet.s16(45), o3 = packet.s16(47),
                     horizontalAccel = packet.s16(51), verticalAccel = packet.s16(53),
                 ) else AapEvent.Unknown(opcode, packet)
@@ -146,6 +147,7 @@ object Control {
     const val ADAPTIVE_VOLUME = 0x26          // personalised volume: 1 on, 2 off
     const val CONVERSATIONAL_AWARENESS = 0x28 // 1 on, 2 off
     const val ADAPTIVE_STRENGTH = 0x2E        // 0..100
+    const val ALLOW_OFF_OPTION = 0x34         // "Off" listening mode allowed: 1 on, 2 off (iOS: Accessibility)
     const val SLEEP_DETECTION = 0x35
 
     const val CLICK_HOLD_NOISE_CONTROL = 0x01

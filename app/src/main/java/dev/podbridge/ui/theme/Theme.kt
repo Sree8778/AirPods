@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import dev.podbridge.ui.components.LocalPodLook
+import dev.podbridge.ui.components.rememberPodLook
 
 @Immutable
 data class Palette(
@@ -78,7 +80,7 @@ fun PodTheme(content: @Composable () -> Unit) {
     ) else lightColorScheme(
         primary = p.accent, background = p.background, surface = p.card, onSurface = p.label, onBackground = p.label,
     )
-    CompositionLocalProvider(LocalPalette provides p) {
+    CompositionLocalProvider(LocalPalette provides p, LocalPodLook provides rememberPodLook()) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }

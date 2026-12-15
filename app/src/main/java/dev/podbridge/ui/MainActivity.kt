@@ -54,7 +54,7 @@ import dev.podbridge.ui.screens.PressHoldScreen
 import dev.podbridge.ui.theme.PodTheme
 import java.util.regex.Pattern
 
-enum class Route { HOME, PRESS_HOLD, ACCESSIBILITY, HEAD_GESTURES, FIND, FIND_NEARBY, EQUALIZER, HEARING_TEST, AUTOMATIONS, AUTOMATION_EDIT, BATTERY_HEALTH, MY_AIRPODS, DEBUG }
+enum class Route { HOME, PRESS_HOLD, ACCESSIBILITY, HEAD_GESTURES, FIND, FIND_NEARBY, EQUALIZER, HEARING_TEST, AUTOMATIONS, AUTOMATION_EDIT, BATTERY_HEALTH, HEART_RATE, MY_AIRPODS, DEBUG }
 
 /** Things screens need the Activity for (permissions, system settings, companion pairing). */
 data class AppActions(
@@ -158,6 +158,7 @@ class MainActivity : ComponentActivity() {
                         Route.AUTOMATIONS -> AutomationsScreen(back) { id -> editingAutomation = id; stack = stack + Route.AUTOMATION_EDIT }
                         Route.AUTOMATION_EDIT -> AutomationEditScreen(editingAutomation, back)
                         Route.BATTERY_HEALTH -> BatteryHealthScreen(back)
+                        Route.HEART_RATE -> dev.podbridge.ui.screens.HeartRateScreen(back)
                         Route.MY_AIRPODS -> MyAirPodsScreen(back)
                         Route.DEBUG -> DebugScreen(back)
                     }

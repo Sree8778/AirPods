@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import dev.podbridge.data.AppPrefs
 import dev.podbridge.data.PodRepository
+import dev.podbridge.data.features
 import dev.podbridge.data.PodState
 import dev.podbridge.protocol.Control
 import dev.podbridge.protocol.ListeningMode
@@ -91,15 +92,18 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
 
         DevicesSection(actions)
 
+        // Only show what these AirPods can do (AirPods 2, 3 and 4 have no noise control, etc.).
+        val features = s.features
+
         // ── Noise control ──
-        Section(header = "Noise Control", enabled = live) {
+        if (features.noiseControl) Section(header = "Noise Control", enabled = live) {
             IconSegmented(
                 segments = listOf(
                     Segment(ListeningMode.OFF, "Off") { Icon(Icons.Outlined.HearingDisabled, null, tint = it) },
                     Segment(ListeningMode.TRANSPARENCY, "Transparency") { Icon(Icons.Outlined.Hearing, null, tint = it) },
                     Segment(ListeningMode.ADAPTIVE, "Adaptive") { Icon(Icons.Outlined.AutoAwesome, null, tint = it) },
                     Segment(ListeningMode.NOISE_CANCELLATION, "Noise\nCancellation") { Icon(Icons.Outlined.Headset, null, tint = it) },
-                ),
+                ).filter { it.value in features.modes },
                 selected = s.listeningMode,
                 enabled = live,
                 onSelect = { m -> scope.launch { PodRepository.setListeningMode(m) } },
@@ -121,18 +125,21 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
             }
         }
 
-        Section(
+        if (features.conversationAwareness || features.personalisedVolume) Section(
             enabled = live,
-            footer = "Conversation Awareness lowers media and reduces background noise when you start speaking. " +
-                "Personalised Volume adjusts media in response to your environment.",
+            footer = listOfNotNull(
+                "Conversation Awareness lowers media and reduces background noise when you start speaking."
+                    .takeIf { features.conversationAwareness },
+                "Personalised Volume adjusts media in response to your environment.".takeIf { features.personalisedVolume },
+            ).joinToString(" "),
         ) {
-            ToggleRow(
+            if (features.conversationAwareness) ToggleRow(
                 "Conversation Awareness", s.conversationalAwareness == true, enabled = live,
                 icon = Icons.Default.RecordVoiceOver, iconColor = p.indigo,
                 onCheckedChange = { on -> scope.launch { PodRepository.setConversationalAwareness(on) } },
             )
-            Divider(62.dp)
-            ToggleRow(
+            if (features.conversationAwareness && features.personalisedVolume) Divider(62.dp)
+            if (features.personalisedVolume) ToggleRow(
                 "Personalised Volume", s.flag(Control.ADAPTIVE_VOLUME) == true, enabled = live,
                 icon = Icons.Default.GraphicEq, iconColor = p.pink,
                 onCheckedChange = { on -> scope.launch { PodRepository.setToggle(Control.ADAPTIVE_VOLUME, on) } },
@@ -160,10 +167,17 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
                 "Battery Health", icon = Icons.Default.BatteryFull, iconColor = p.green, chevron = true,
                 onClick = { navigate(Route.BATTERY_HEALTH) },
             )
+            if (dev.podbridge.data.HeartRateMonitor.isSupported(s.info.modelNumber)) {
+                Divider(62.dp)
+                ListRow(
+                    "Heart Rate", icon = Icons.Default.Favorite, iconColor = p.red, chevron = true,
+                    onClick = { navigate(Route.HEART_RATE) },
+                )
+            }
         }
 
         // ── Press and hold ──
-        Section(header = "Press and Hold AirPods", enabled = live) {
+        if (features.pressAndHold) Section(header = "Press and Hold AirPods", enabled = live) {
             val (right, left) = s.controls[Control.CLICK_HOLD_MODE] ?: (Control.CLICK_HOLD_NOISE_CONTROL to Control.CLICK_HOLD_NOISE_CONTROL)
             ListRow("Left", value = holdLabel(left), chevron = true, enabled = live, onClick = { navigate(Route.PRESS_HOLD) })
             Divider()
@@ -171,7 +185,7 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
         }
 
         // ── Head gestures ──
-        Section(header = "Head Gestures", footer = "Nod to accept or shake your head to decline incoming calls.") {
+        if (features.headGestures) Section(header = "Head Gestures", footer = "Nod to accept or shake your head to decline incoming calls.") {
             ToggleRow(
                 "Head Gestures", prefs.headGestures, icon = Icons.Default.Face, iconColor = p.teal,
                 onCheckedChange = { on ->
@@ -270,7 +284,13 @@ private fun HeroCard(s: PodState, offline: dev.podbridge.data.PairProfile? = nul
     ) {
         HeroIllustration(Modifier.fillMaxWidth().height(190.dp))
         Spacer(Modifier.height(18.dp))
-        if (connected) {
+        if (connected && s.features.singleBattery) {
+            // AirPods Max: one battery.
+            val b = listOf(s.left, s.right, s.case).firstOrNull { it.level != null } ?: s.left
+            BatteryRing("Battery", b.level, b.charging) {
+                Icon(Icons.Default.Headphones, null, tint = p.label, modifier = Modifier.size(30.dp))
+            }
+        } else if (connected) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 BatteryRing("Left", s.left.level, s.left.charging) { BudGlyph(Modifier.size(30.dp), left = true, dim = s.left.level == null) }
                 BatteryRing("Case", s.case.level, s.case.charging) { CaseGlyph(Modifier.size(34.dp), dim = s.case.level == null, charging = s.case.charging) }

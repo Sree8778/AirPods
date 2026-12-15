@@ -5,7 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -30,14 +34,22 @@ class WatchActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WatchStore.get(this)
-        setContent { MaterialTheme { WatchScreen() } }
+        setContent {
+            MaterialTheme {
+                var heart by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                if (heart) {
+                    androidx.activity.compose.BackHandler { heart = false }
+                    HeartRateView()
+                } else WatchScreen(onHeartRate = { heart = true })
+            }
+        }
     }
 }
 
 private val modes = listOf("off" to "Off", "transparency" to "Transparency", "adaptive" to "Adaptive", "anc" to "Noise Cancellation")
 
 @Composable
-private fun WatchScreen() {
+private fun WatchScreen(onHeartRate: () -> Unit) {
     val context = LocalContext.current
     val s by WatchStore.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -52,7 +64,7 @@ private fun WatchScreen() {
                 Level("R", s.right, s.rightCharging)
             } else Text("Not connected", color = Color(0xFF8E8E93), modifier = Modifier.padding(vertical = 6.dp))
         }
-        modes.forEach { (id, label) ->
+        modes.filter { (id, _) -> s.modes?.contains(id) ?: true }.forEach { (id, label) ->
             item {
                 val active = s.connected && s.mode == id
                 Chip(
@@ -67,6 +79,16 @@ private fun WatchScreen() {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+        if (s.heartRate) item {
+            Chip(
+                onClick = onHeartRate,
+                label = { Text("Heart Rate") },
+                icon = { Text("♥", color = Color(0xFFFF375F)) },
+                colors = ChipDefaults.secondaryChipColors(),
+                enabled = s.connected,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            )
         }
         item {
             Chip(
@@ -84,5 +106,54 @@ private fun Level(label: String, v: Int, charging: Boolean) {
     androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (v < 0) "–" else "$v%" + if (charging) "⚡" else "", style = MaterialTheme.typography.title3)
         Text(label, style = MaterialTheme.typography.caption2, color = Color(0xFF8E8E93))
+    }
+}
+
+/** Live heart rate from AirPods Pro 3, measured by the phone while this view is open. */
+@Composable
+private fun HeartRateView() {
+    val context = LocalContext.current
+    val r by WatchHeart.reading.collectAsState()
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val job = kotlinx.coroutines.MainScope().launch {
+            while (true) {   // keep asking: the phone stops on its own if the watch goes quiet
+                PhoneLink.send(context, "hr_start")
+                kotlinx.coroutines.delay(10_000)
+            }
+        }
+        onDispose {
+            job.cancel()
+            WatchHeart.clear()
+            kotlinx.coroutines.MainScope().launch { PhoneLink.send(context, "hr_stop") }
+        }
+    }
+    val measuring = r.bpm > 0
+    val beat = androidx.compose.animation.core.rememberInfiniteTransition(label = "beat")
+    val pulse by beat.animateFloat(
+        1f, if (measuring) 1.15f else 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(((60_000 / r.bpm.coerceAtLeast(40)) / 2).coerceIn(150, 750)),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ), label = "pulse",
+    )
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxSize(), contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("♥", color = if (measuring) Color(0xFFFF375F) else Color(0xFF8E8E93),
+                style = MaterialTheme.typography.display3, modifier = Modifier.scale(pulse))
+            Text(if (measuring) "${r.bpm}" else "--", style = MaterialTheme.typography.display1)
+            Text(
+                when (r.status) {
+                    "MEASURING" -> "BPM"
+                    "NO_READING" -> "Wear both AirPods snugly"
+                    "NOT_CONNECTED" -> "AirPods not connected"
+                    "UNSUPPORTED" -> "Needs AirPods Pro 3"
+                    else -> "Starting…"
+                },
+                style = MaterialTheme.typography.caption2, color = Color(0xFF8E8E93), textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 24.dp),
+            )
+        }
     }
 }

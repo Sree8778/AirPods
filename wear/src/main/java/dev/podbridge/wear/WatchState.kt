@@ -22,6 +22,10 @@ data class PodsState(
     val leftCharging: Boolean = false, val rightCharging: Boolean = false,
     val mode: String = "unknown",
     val time: Long = 0L,
+    /** The connected AirPods have a heart-rate sensor (AirPods Pro 3). */
+    val heartRate: Boolean = false,
+    /** Noise modes the connected model supports (empty = no noise control); null = not told yet. */
+    val modes: List<String>? = null,
 ) {
     /** Lowest earbud level, for the complication. */
     val budLevel: Int get() = listOf(left, right).filter { it >= 0 }.minOrNull() ?: -1
@@ -42,6 +46,8 @@ object WatchStore {
                 left = sp.getInt("left", -1), right = sp.getInt("right", -1), case = sp.getInt("case", -1),
                 leftCharging = sp.getBoolean("lc", false), rightCharging = sp.getBoolean("rc", false),
                 mode = sp.getString("mode", "unknown")!!, time = sp.getLong("time", 0L),
+                heartRate = sp.getBoolean("hr", false),
+                modes = sp.getString("modes", null)?.split(",")?.filter { it.isNotBlank() },
             )
         }
         return _state.value
@@ -54,7 +60,7 @@ object WatchStore {
             .putBoolean("connected", s.connected).putString("name", s.name)
             .putInt("left", s.left).putInt("right", s.right).putInt("case", s.case)
             .putBoolean("lc", s.leftCharging).putBoolean("rc", s.rightCharging)
-            .putString("mode", s.mode).putLong("time", s.time).apply()
+            .putString("mode", s.mode).putLong("time", s.time).putBoolean("hr", s.heartRate).putString("modes", s.modes?.joinToString(",")).apply()
         refreshSurfaces(context)
     }
 
@@ -88,11 +94,27 @@ object PhoneLink {
     }
 }
 
+/** Live heart rate streamed from the phone while the watch's heart-rate view is open. */
+object WatchHeart {
+    const val PATH = "/podbridge/hr"
+    data class Reading(val bpm: Int = -1, val status: String = "IDLE")
+    private val _reading = MutableStateFlow(Reading())
+    val reading: StateFlow<Reading> = _reading
+    fun update(bpm: Int, status: String) { _reading.value = Reading(bpm, status) }
+    fun clear() { _reading.value = Reading() }
+}
+
 /** Receives state updates from the phone. */
 class WatchListener : WearableListenerService() {
     override fun onDataChanged(events: DataEventBuffer) {
         events.forEach { e ->
-            if (e.type != DataEvent.TYPE_CHANGED || e.dataItem.uri.path != "/podbridge/state") return@forEach
+            if (e.type != DataEvent.TYPE_CHANGED) return@forEach
+            if (e.dataItem.uri.path == WatchHeart.PATH) {
+                val m = DataMapItem.fromDataItem(e.dataItem).dataMap
+                WatchHeart.update(m.getInt("bpm", -1), m.getString("status") ?: "IDLE")
+                return@forEach
+            }
+            if (e.dataItem.uri.path != "/podbridge/state") return@forEach
             val m = DataMapItem.fromDataItem(e.dataItem).dataMap
             WatchStore.set(
                 this,
@@ -101,6 +123,8 @@ class WatchListener : WearableListenerService() {
                     left = m.getInt("left", -1), right = m.getInt("right", -1), case = m.getInt("case", -1),
                     leftCharging = m.getBoolean("leftCharging"), rightCharging = m.getBoolean("rightCharging"),
                     mode = m.getString("mode") ?: "unknown", time = m.getLong("time"),
+                    heartRate = m.getBoolean("hr", false),
+                    modes = m.getString("modes")?.split(",")?.filter { it.isNotBlank() },
                 ),
             )
         }

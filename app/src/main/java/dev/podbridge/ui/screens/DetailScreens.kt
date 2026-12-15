@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.podbridge.data.PodRepository
+import dev.podbridge.data.features
 import dev.podbridge.protocol.Control
 import dev.podbridge.protocol.HeadGestureDetector
 import dev.podbridge.protocol.ListeningMode
@@ -85,6 +86,7 @@ fun PressHoldScreen(onBack: () -> Unit) {
             footer = "Press and hold the stem to cycle between the selected listening modes. Choose at least two.",
         ) {
             val modes = listOf(ListeningMode.OFF, ListeningMode.TRANSPARENCY, ListeningMode.ADAPTIVE, ListeningMode.NOISE_CANCELLATION)
+                .filter { it in s.features.modes }
             modes.forEachIndexed { i, m ->
                 if (i > 0) Divider()
                 CheckRow(m.label, m in cycle) {

@@ -77,6 +77,8 @@ After the socket connects, PodBridge sends three packets:
 | `0x26` | Personalised Volume | `01` on, `02` off |
 | `0x28` | Conversation Awareness | `01` on, `02` off |
 | `0x2E` | Adaptive Audio strength | 0–100 |
+| `0x30` | Heart-rate monitoring (Pro 3) | `01` on, `02` off |
+| `0x34` | Allow the Off noise mode | `01` on, `02` off |
 
 The AirPods also send these packets themselves whenever a setting changes, including changes made on
 another device.
@@ -87,6 +89,24 @@ AirPods report which host is playing (`0x0E`) and which hosts are connected (`0x
 from another device, PodBridge sends a switching request (`0x10`) that names the target device, and it claims
 the connection with control `0x06 = 01`. When the phone has been idle for a while, it sends `0x06 = 00` so Apple
 devices can take the AirPods over. See [Device switching](DEVICE_SWITCHING.md).
+
+## Heart rate (AirPods Pro 3)
+
+Heart rate uses the same opcode as head tracking, `0x17`, with descriptor `00 00 10 00` ("RTBuddy" sensor
+frames): a little-endian 16-bit length, then a protobuf message.
+
+1. Open AAP services 0 and 4 with protocol version 3 (`00 00 00 00 01 00 03 00 …`, `00 00 04 00 01 00 03 00 …`)
+   and announce capabilities (`04 00 00 00 01 00 00`, `04 00 04 00 01 00 00`), with short pauses between.
+2. The AirPods announce their services; the one whose metadata names `HeartRateService` is the heart-rate
+   service (19 if none is announced; never one named `HostLibHID`).
+3. Turn on control `0x30` (heart-rate monitoring).
+4. Send a request to that service: field 1 = sequence number, field 8 = { 1: service, 2: 2, 3: `01` +
+   interval in µs (1 000 000 to start, 0 to stop) }.
+
+Readings then arrive about once a second: an 18-byte payload inside the heart-rate service's command, with
+the BPM at offset 1 and a known status trailer at offsets 15–17. PodBridge accepts only live log types (1, 3),
+BPM between 30 and 220, and the known trailers. Credit: LibrePods pull request 702 and the RTBuddy probe (see
+[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md)).
 
 ## Head tracking
 

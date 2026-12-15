@@ -1,5 +1,7 @@
 package dev.podbridge.service
 
+import dev.podbridge.data.features
+
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import dev.podbridge.data.PodRepository
@@ -19,7 +21,7 @@ class NoiseModeTileService : TileService() {
         val s = PodRepository.state.value
         if (!s.controlChannelConnected) return
         scope.launch {
-            PodRepository.setListeningMode(PodRepository.nextMode(s.listeningMode))
+            PodRepository.nextMode(s.listeningMode)?.let { PodRepository.setListeningMode(it) }
             refresh()
         }
     }
@@ -27,7 +29,10 @@ class NoiseModeTileService : TileService() {
     private fun refresh() {
         val tile = qsTile ?: return
         val s = PodRepository.state.value
-        if (s.controlChannelConnected) {
+        if (s.controlChannelConnected && !s.features.noiseControl) {
+            tile.state = Tile.STATE_UNAVAILABLE
+            tile.subtitle = "No noise control"   // e.g. AirPods 4 without ANC
+        } else if (s.controlChannelConnected) {
             tile.state = if (s.listeningMode == dev.podbridge.protocol.ListeningMode.OFF) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
             tile.subtitle = s.listeningMode?.label ?: "Connected"
         } else {

@@ -40,6 +40,8 @@ object WearSync {
                     dataMap.putBoolean("leftCharging", s.left.charging)
                     dataMap.putBoolean("rightCharging", s.right.charging)
                     dataMap.putString("mode", ExternalControl.modeName(s.listeningMode))
+                    dataMap.putBoolean("hr", dev.podbridge.data.HeartRateMonitor.isSupported(s.info.modelNumber))
+                    dataMap.putString("modes", ModelFeaturesWire.modes(s))
                     dataMap.putLong("time", System.currentTimeMillis())
                 }.asPutDataRequest().setUrgent()
                 Wearable.getDataClient(app).putDataItem(req).await()
@@ -47,6 +49,58 @@ object WearSync {
                 // No watch / no Play services: nothing to sync.
                 Log.d("WearSync", "publish skipped: ${e.message}")
             }
+        }
+    }
+}
+
+internal object ModelFeaturesWire {
+    /** Comma-separated noise modes the connected model supports, in the watch's names. */
+    fun modes(s: PodState): String = with(dev.podbridge.data.ModelFeatures.of(
+        dev.podbridge.data.ModelNames.fromModelNumber(s.info.modelNumber) ?: s.bleModelName,
+    )) { modes.joinToString(",") { ExternalControl.modeName(it) } }
+}
+
+/**
+ * Heart rate on the watch: the watch asks while its heart-rate view is open (and repeats the ask
+ * every few seconds); the phone streams readings back and stops if the watch goes quiet.
+ */
+object WatchHeartRate {
+    const val PATH = "/podbridge/hr"
+    private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var holding = false
+    private var watchdog: kotlinx.coroutines.Job? = null
+    private var publisher: kotlinx.coroutines.Job? = null
+
+    fun onRequest(context: Context, start: Boolean) {
+        val app = context.applicationContext
+        if (start) {
+            if (!holding) {
+                holding = true
+                dev.podbridge.data.HeartRateMonitor.acquire()
+                publisher = main.launch {
+                    dev.podbridge.data.HeartRateMonitor.state.collect { publish(app, it) }
+                }
+            }
+            watchdog?.cancel()
+            watchdog = main.launch { kotlinx.coroutines.delay(25_000); onRequest(app, false) }
+        } else if (holding) {
+            holding = false
+            watchdog?.cancel(); publisher?.cancel()
+            dev.podbridge.data.HeartRateMonitor.release()
+        }
+    }
+
+    private fun publish(app: Context, hr: dev.podbridge.data.HeartRateState) = io.launch {
+        try {
+            val req = PutDataMapRequest.create(PATH).apply {
+                dataMap.putInt("bpm", if (hr.status == dev.podbridge.data.HeartRateStatus.MEASURING) hr.bpm ?: -1 else -1)
+                dataMap.putString("status", hr.status.name)
+                dataMap.putLong("time", System.currentTimeMillis())
+            }.asPutDataRequest().setUrgent()
+            Wearable.getDataClient(app).putDataItem(req).await()
+        } catch (e: Exception) {
+            Log.d("WearSync", "heart rate publish skipped: ${e.message}")
         }
     }
 }
@@ -62,6 +116,8 @@ class PhoneWearListener : WearableListenerService() {
         scope.launch {
             when {
                 cmd == "use_here" -> Switcher.useOnThisPhone(this@PhoneWearListener)
+                cmd == "hr_start" -> WatchHeartRate.onRequest(this@PhoneWearListener, true)
+                cmd == "hr_stop" -> WatchHeartRate.onRequest(this@PhoneWearListener, false)
                 cmd.startsWith("mode:") -> ExternalControl.modeFromName(cmd.removePrefix("mode:"))?.let {
                     AutomationRunner.run(this@PhoneWearListener, Automation(mode = it), source = "Watch")
                 }

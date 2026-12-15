@@ -43,6 +43,13 @@ connected to another device.
 
 The **Devices** section lets you move the AirPods to this phone. See [Device switching](DEVICE_SWITCHING.md).
 
+## Which controls you see
+
+PodBridge shows only the controls your AirPods have. For example, AirPods 2, 3 and 4 without noise
+cancellation don't show noise control, Conversation Awareness or press-and-hold options; the first AirPods
+Pro don't show Adaptive; AirPods Max show one battery. Until the AirPods report their model (usually within
+a second or two of connecting), everything is shown.
+
 ## Noise control and Conversation Awareness
 
 - **Off, Transparency, Adaptive, Noise Cancellation**: tap one to switch. When Adaptive is selected, a slider
@@ -50,6 +57,19 @@ The **Devices** section lets you move the AirPods to this phone. See [Device swi
 - **Conversation Awareness**: when you start speaking, the AirPods lower media volume and turn down background
   noise. PodBridge restores your volume when you stop, or when you take an AirPod out.
 - **Personalised Volume**: the AirPods adjust media volume to your surroundings.
+- **Off** only works when the AirPods allow it. Many pairs ship with Off disabled (on an iPhone it's under
+  Accessibility); PodBridge turns it on for you the first time you choose Off.
+
+## Heart rate (AirPods Pro 3)
+
+**Heart Rate** appears under Sound when AirPods Pro 3 are connected. Open it while wearing both AirPods: the
+sensor starts, and after a few seconds you see your live BPM, a graph and your low, average and high. The
+sensor runs only while the page is open (or the heart-rate view on your watch), so it doesn't drain the
+battery in the background. If nothing shows, push the AirPods in snugly, stay still for a moment and tap
+**Try Again**.
+
+This is experimental: Apple doesn't document it, so a firmware update could change it. Readings are for
+fitness use, not medical purposes.
 
 ## Ear detection
 

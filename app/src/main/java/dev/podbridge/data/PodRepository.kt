@@ -1,5 +1,6 @@
 package dev.podbridge.data
 
+import dev.podbridge.protocol.AirPodsModel
 import dev.podbridge.bt.AapConnection
 import dev.podbridge.protocol.Aap
 import dev.podbridge.protocol.Control
@@ -75,8 +76,26 @@ object ModelNames {
         "A2698" to "AirPods Pro 2", "A2699" to "AirPods Pro 2", "A2931" to "AirPods Pro 2", "A3047" to "AirPods Pro 2",
         "A3048" to "AirPods Pro 2", "A3049" to "AirPods Pro 2",
         "A2083" to "AirPods Pro", "A2084" to "AirPods Pro",
+        "A1523" to "AirPods (1st gen)", "A1722" to "AirPods (1st gen)",
+        "A2031" to "AirPods (2nd gen)", "A2032" to "AirPods (2nd gen)",
+        "A2564" to "AirPods (3rd gen)", "A2565" to "AirPods (3rd gen)",
+        "A3050" to "AirPods 4", "A3053" to "AirPods 4", "A3054" to "AirPods 4",
+        "A3055" to "AirPods 4 (ANC)", "A3056" to "AirPods 4 (ANC)", "A3057" to "AirPods 4 (ANC)",
+        "A2096" to "AirPods Max", "A3184" to "AirPods Max (USB-C)",
     )
     fun fromModelNumber(n: String?): String? = n?.let { table[it.trim()] }
+
+    private val ble = mapOf(
+        "A3063" to AirPodsModel.AIRPODS_PRO_3, "A3064" to AirPodsModel.AIRPODS_PRO_3, "A3065" to AirPodsModel.AIRPODS_PRO_3,
+        "A2698" to AirPodsModel.AIRPODS_PRO_2, "A2699" to AirPodsModel.AIRPODS_PRO_2, "A2931" to AirPodsModel.AIRPODS_PRO_2,
+        "A3047" to AirPodsModel.AIRPODS_PRO_2_USBC, "A3048" to AirPodsModel.AIRPODS_PRO_2_USBC, "A3049" to AirPodsModel.AIRPODS_PRO_2_USBC,
+        "A2083" to AirPodsModel.AIRPODS_PRO, "A2084" to AirPodsModel.AIRPODS_PRO,
+    )
+    /** AirPods with a heart-rate sensor (AirPods Pro 3). */
+    fun hasHeartRate(n: String?): Boolean = n?.trim() in setOf("A3063", "A3064", "A3065")
+
+    /** The model id these AirPods broadcast over BLE, from the model number they report. */
+    fun bleModelFor(n: String?): AirPodsModel? = n?.let { ble[it.trim()] }
 }
 
 /** Process-wide single source of truth shared by the service, the UI, the tile and the widget. */
@@ -99,7 +118,7 @@ object PodRepository {
         _state.update { it.copy(log = (listOf(line) + it.log).take(80)) }
     }
 
-    fun reset() { _state.value = PodState() }
+    fun reset() { _state.value = PodState(); HeartRateMonitor.onConnectionReset() }
 
     internal fun emitGesture(g: HeadGestureDetector.Gesture) { _gestures.tryEmit(g) }
 
@@ -111,7 +130,16 @@ object PodRepository {
 
     suspend fun setToggle(id: Int, on: Boolean) = setControl(id, if (on) 0x01 else 0x02)
 
-    suspend fun setListeningMode(mode: ListeningMode) = setControl(Control.LISTENING_MODE, mode.code)
+    suspend fun setListeningMode(mode: ListeningMode): Boolean {
+        // AirPods ignore "Off" unless the "allow Off" option is on (off by default on many pairs;
+        // iPhone keeps it under Accessibility). Turn it on first, as iOS does when you enable Off.
+        if (mode == ListeningMode.OFF && state.value.flag(Control.ALLOW_OFF_OPTION) != true) {
+            log("Allowing the Off noise mode on these AirPods")
+            setToggle(Control.ALLOW_OFF_OPTION, true)
+            kotlinx.coroutines.delay(200)
+        }
+        return setControl(Control.LISTENING_MODE, mode.code)
+    }
 
     suspend fun setConversationalAwareness(enabled: Boolean) = setToggle(Control.CONVERSATIONAL_AWARENESS, enabled)
 
@@ -195,10 +223,11 @@ object PodRepository {
     /** Set when "Move back"/"Use on this phone" was requested while the AirPods weren't connected here. */
     @Volatile var pendingTakeover = false
 
-    /** ANC → Transparency → Adaptive → ANC (used by the tile). */
-    fun nextMode(current: ListeningMode?): ListeningMode = when (current) {
-        ListeningMode.NOISE_CANCELLATION -> ListeningMode.TRANSPARENCY
-        ListeningMode.TRANSPARENCY -> ListeningMode.ADAPTIVE
-        else -> ListeningMode.NOISE_CANCELLATION
+    /** ANC → Transparency → Adaptive → ANC (used by the tile), skipping modes the model lacks. */
+    fun nextMode(current: ListeningMode?, supported: List<ListeningMode> = state.value.features.modes): ListeningMode? {
+        val cycle = listOf(ListeningMode.NOISE_CANCELLATION, ListeningMode.TRANSPARENCY, ListeningMode.ADAPTIVE).filter { it in supported }
+        if (cycle.isEmpty()) return null
+        val i = cycle.indexOf(current)
+        return cycle[(i + 1) % cycle.size]
     }
 }

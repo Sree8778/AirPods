@@ -15,6 +15,10 @@ data class PairProfile(
     val lastLeft: Int? = null,
     val lastRight: Int? = null,
     val lastCase: Int? = null,
+    /** Model id these AirPods broadcast over BLE; used to ignore other pairs' broadcasts. */
+    val bleModelId: Int? = null,
+    /** Colour picked for the 3D picture (AirPods Max come in several); index into PodColors, or null. */
+    val color: Int? = null,
 )
 
 /**
@@ -49,6 +53,8 @@ object Profiles {
                     modelName = o.optString("model").ifBlank { null }, lastConnected = o.optLong("last", 0L),
                     lastLeft = o.optInt("l", -1).takeIf { it >= 0 }, lastRight = o.optInt("r", -1).takeIf { it >= 0 },
                     lastCase = o.optInt("c", -1).takeIf { it >= 0 },
+                    bleModelId = o.optInt("ble", -1).takeIf { it >= 0 },
+                    color = o.optInt("color", -1).takeIf { it >= 0 },
                 )
             }
         } catch (_: Exception) { emptyList() }
@@ -96,6 +102,16 @@ object Profiles {
 
     fun currentProfile(): PairProfile? = _list.value.firstOrNull { it.address == _current.value }
 
+    fun setBleModelId(context: Context, address: String, id: Int) {
+        val p = _list.value.firstOrNull { it.address == address } ?: return
+        if (p.bleModelId != id) upsert(context, p.copy(bleModelId = id))
+    }
+
+    fun setColor(context: Context, address: String, color: Int?) {
+        val p = _list.value.firstOrNull { it.address == address } ?: return
+        if (p.color != color) upsert(context, p.copy(color = color))
+    }
+
     private fun upsert(context: Context, p: PairProfile) {
         _list.value = (_list.value.filter { it.address != p.address } + p).sortedByDescending { it.lastConnected }
         save(context)
@@ -105,7 +121,7 @@ object Profiles {
         val arr = JSONArray()
         _list.value.forEach { p ->
             arr.put(JSONObject().put("address", p.address).put("name", p.name).put("model", p.modelName ?: "")
-                .put("last", p.lastConnected).put("l", p.lastLeft ?: -1).put("r", p.lastRight ?: -1).put("c", p.lastCase ?: -1))
+                .put("last", p.lastConnected).put("l", p.lastLeft ?: -1).put("r", p.lastRight ?: -1).put("c", p.lastCase ?: -1).put("ble", p.bleModelId ?: -1).put("color", p.color ?: -1))
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("list", arr.toString()).apply()
     }

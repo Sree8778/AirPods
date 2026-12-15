@@ -51,9 +51,11 @@ On those phones only the battery level from Bluetooth adverts works.
 - **Head gestures**: nod to answer a call, shake your head to decline
 - **Automations**: change the noise mode, EQ, volume or Conversation Awareness when the AirPods connect, when you put them in or take them out, or at a set time
 - **Tasker and other apps**: optional broadcast intents to control the AirPods and receive their status
+- **Heart rate** (AirPods Pro 3, experimental): live BPM with a graph and low/average/high, on the phone and the watch
 - **Battery health**: estimates each AirPod's battery capacity and counts charge cycles over time
 - **Multiple pairs**: each pair of AirPods keeps its own settings, EQ and history
-- **Wear OS app** with a tile and a watch-face complication: battery and noise mode on your wrist
+- **Every model**: screens adapt to the connected AirPods, so AirPods 2, 3 and 4 without noise cancellation, AirPods 4 with ANC, AirPods Pro and AirPods Max only show controls they support
+- **Wear OS app** with a tile and a watch-face complication: battery, noise mode and heart rate on your wrist
 - **Automatic Start** through Android's Companion Device Manager, so PodBridge connects in the background as soon as the AirPods do
 
 ## Documentation

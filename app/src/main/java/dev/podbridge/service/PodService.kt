@@ -40,6 +40,7 @@ import dev.podbridge.data.SeenReason
 import dev.podbridge.protocol.EarState
 import dev.podbridge.data.PodRepository
 import dev.podbridge.data.PodState
+import dev.podbridge.data.features
 import dev.podbridge.overlay.BatteryPopup
 import dev.podbridge.protocol.Aap.toHex
 import dev.podbridge.protocol.AapEvent
@@ -109,8 +110,9 @@ class PodService : Service() {
                 val now = SystemClock.elapsedRealtime()
                 // Worn recently, and not taken out well before the drop. AirPods can report "out" in the
                 // last moments of a hand-over to another device, so ignore an "out" in the final 5 s.
-                val worn = (state.podsInEar ?: 0) > 0 ||
-                    (lastWornAt > 0 && now - lastWornAt < 30 * 60_000L && (lastOutAt < lastWornAt || now - lastOutAt < 5_000))
+                // Both pods back in the case is never a hand-over glitch: they were put away.
+                val worn = !putAway && ((state.podsInEar ?: 0) > 0 ||
+                    (lastWornAt > 0 && now - lastWornAt < 30 * 60_000L && (lastOutAt < lastWornAt || now - lastOutAt < 5_000)))
                 shutdown()
                 scope.launch {
                     WidgetSnapshot.markDisconnected(this@PodService)
@@ -147,6 +149,8 @@ class PodService : Service() {
         shutdown()
         currentAddress = address
         popupShownThisConnection = false
+        // Wear history belongs to one pair: a different pair starts fresh.
+        if (address != wearHistoryAddress) { lastWornAt = 0L; lastOutAt = 0L; wearHistoryAddress = address }
 
         val device: BluetoothDevice = getSystemService(BluetoothManager::class.java).adapter.getRemoteDevice(address)
         val name = try { device.name } catch (_: SecurityException) { null } ?: "AirPods"
@@ -229,11 +233,23 @@ class PodService : Service() {
         // Only trust strong adverts (our own AirPods are next to the phone) and don't
         // overwrite the exact AAP battery once we have it.
         if (info.rssi < -65) return
-        // Ignore other people's AirPods: once we know our model, only accept its adverts.
-        FindSettings.get(this).value.modelId?.let { if (info.modelId != it) return }
-        // Remember our AirPods' BLE model so Find Nearby can ignore other people's.
-        if (info.rssi > -55) FindSettings.get(this).let { f ->
-            if (f.value.modelId != info.modelId) f.update { it.copy(modelId = info.modelId) }
+        // Ignore other AirPods (your other pair in its case, other people's): accept only
+        // broadcasts from the model connected here. The model number the AirPods report is
+        // exact; before it arrives, use what we learned for this pair last time.
+        val address = state.deviceAddress ?: return
+        val profiles = dev.podbridge.data.Profiles.list.value
+        val expected = dev.podbridge.data.ModelNames.bleModelFor(state.info.modelNumber)?.id
+            ?: profiles.firstOrNull { it.address == address }?.bleModelId
+        if (expected != null) {
+            if (info.modelId != expected) return
+        } else if (profiles.any { it.address != address && it.bleModelId == info.modelId }) {
+            return  // that's one of your other pairs
+        }
+        // Remember this pair's BLE model (only once it's confirmed by the AirPods themselves),
+        // and let Find Nearby ignore other people's AirPods.
+        if (state.info.modelNumber != null && expected == info.modelId) {
+            dev.podbridge.data.Profiles.setBleModelId(this, address, info.modelId)
+            FindSettings.get(this).let { f -> if (f.value.modelId != info.modelId) f.update { it.copy(modelId = info.modelId) } }
         }
         // Note: the BLE "lid open" bit is unreliable on AirPods Pro 3, so it no longer triggers the pop-up.
         PodRepository.update {
@@ -282,7 +298,10 @@ class PodService : Service() {
             }
             is AapEvent.Control -> {
                 PodRepository.update { it.copy(controls = it.controls + (e.identifier to (e.value to e.value2))) }
-                if (e.identifier == Control.LISTENING_MODE) requestTileRefresh()
+                if (e.identifier == Control.LISTENING_MODE) {
+                    PodRepository.log("AirPods noise mode: ${ListeningMode.of(e.value)?.label ?: "unknown (${e.value})"}")
+                    requestTileRefresh()
+                }
             }
             is AapEvent.ConversationActivity -> {
                 if (PodRepository.state.value.conversationalAwareness != false) media.onConversationActivity(e.level)
@@ -344,7 +363,8 @@ class PodService : Service() {
                 }
             }
             is AapEvent.StemPress -> PodRepository.log("Stem press type=${e.type} bud=${e.bud}")
-            is AapEvent.Unknown -> PodRepository.log("op 0x%02X (%d B): %s".format(e.opcode, e.raw.size, e.raw.toHex().take(60)))
+            is AapEvent.Unknown -> if (e.opcode == dev.podbridge.protocol.Aap.OP_HEAD_TRACKING && dev.podbridge.data.HeartRateMonitor.onSensorFrame(e.raw)) Unit
+                else PodRepository.log("op 0x%02X (%d B): %s".format(e.opcode, e.raw.size, e.raw.toHex().take(60)))
         }
     }
 
@@ -390,7 +410,7 @@ class PodService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
-        if (s.controlChannelConnected) {
+        if (s.controlChannelConnected && s.features.noiseControl) {
             // Android shows at most 3 action buttons, so use a custom layout with all four modes.
             builder.setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setSubText(s.deviceName ?: "AirPods")
@@ -412,7 +432,9 @@ class PodService : Service() {
         )
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val idle = if (night) Color.WHITE else Color.BLACK
+        val supported = s.features.modes
         buttons.forEach { (id, mode) ->
+            v.setViewVisibility(id, if (mode in supported) View.VISIBLE else View.GONE)
             val selected = s.listeningMode == mode
             v.setInt(id, "setBackgroundResource", if (selected) R.drawable.notif_mode_bg_selected else R.drawable.notif_mode_bg)
             v.setTextColor(id, if (selected) Color.WHITE else idle)
@@ -529,6 +551,7 @@ class PodService : Service() {
     private var standby = false
     /** When the AirPods were last reported in an ear / out of both ears (elapsedRealtime); kept across reconnects. */
     private var lastWornAt = 0L
+    private var wearHistoryAddress: String? = null
     private var lastOutAt = 0L
     private var standbyTimeout: kotlinx.coroutines.Job? = null
 
@@ -658,6 +681,7 @@ class PodService : Service() {
         connection?.stop()
         connection = null
         PodRepository.connection = null
+        dev.podbridge.data.HeartRateMonitor.onConnectionReset()
         PodRepository.clearHeadTrackingClients()
         scanner?.stop()
         scanner = null

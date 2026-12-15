@@ -32,6 +32,15 @@ What PodBridge knows about the AirPods protocol comes from public community reve
 against the community projects OpenPods, CAPod and LibrePods. PodBridge copies no code from these projects.
 It uses only facts about the protocol, such as message layouts and ID numbers, and implements them independently.
 
+**Heart rate (AirPods Pro 3).** How to start the heart-rate sensor and read its frames comes from LibrePods'
+experimental heart-rate work by thibaup ([librepods pull request 702](https://github.com/librepods-org/librepods/pull/702),
+GPL-3.0), which builds on the protocol findings of
+[tomppi/airpods_rtbuddy_v37_probe](https://github.com/tomppi/airpods_rtbuddy_v37_probe). PodBridge's
+implementation (`protocol/HeartRate.kt`, `data/HeartRateMonitor.kt`) is its own code, written from those
+findings: the start sequence, the heart-rate control id, the frame layout and the validity checks. LibrePods is
+licensed under GPL-3.0, the same license as PodBridge. The probe repository has no license, so only facts
+about the protocol were used from it.
+
 ## Trademarks
 
 AirPods, AirPods Pro, AirPods Max, iPhone, iPad, Mac, iCloud and Find My are trademarks of Apple Inc. Wear OS,

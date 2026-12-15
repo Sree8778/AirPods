@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import dev.podbridge.data.PairProfile
 import dev.podbridge.data.PodRepository
 import dev.podbridge.data.Profiles
+import dev.podbridge.data.exactModel
 import dev.podbridge.ui.components.*
 import dev.podbridge.ui.theme.LocalPalette
 import dev.podbridge.ui.theme.Type
@@ -47,6 +48,25 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
                     onClick = { Profiles.select(context, pair.address); onBack() },
                     trailing = {
                         if (pair.address == current) Icon(Icons.Default.CheckCircle, "Selected", tint = p.accent, modifier = Modifier.size(22.dp))
+                    },
+                )
+            }
+        }
+
+        val currentPair = list.firstOrNull { it.address == current }
+        val colors = PodColor.choicesFor(currentPair?.modelName ?: pod.exactModel.takeIf { pod.deviceAddress == current })
+        if (currentPair != null && colors.isNotEmpty()) Section(
+            header = "Colour",
+            footer = "Used for the picture of ${currentPair.name} in PodBridge.",
+        ) {
+            val selected = currentPair.color ?: colors.first()
+            colors.forEachIndexed { i, c ->
+                if (i > 0) Divider()
+                ListRow(
+                    PodColor.ALL[c].name,
+                    onClick = { Profiles.setColor(context, currentPair.address, c) },
+                    trailing = {
+                        if (c == selected) Icon(Icons.Default.CheckCircle, "Selected", tint = p.accent, modifier = Modifier.size(22.dp))
                     },
                 )
             }
