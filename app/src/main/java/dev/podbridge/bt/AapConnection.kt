@@ -76,11 +76,7 @@ class AapConnection(
         onOpen()
         onStateChange(true, null)
 
-        send(Aap.HANDSHAKE)
-        delay(200)
-        send(Aap.SET_FEATURE_FLAGS)
-        delay(100)
-        send(Aap.REQUEST_NOTIFICATIONS)
+        subscribe()
 
         val input = s.inputStream
         val buffer = ByteArray(1024)
@@ -95,6 +91,19 @@ class AapConnection(
     }
 
     /** Sends a raw AAP packet. Returns false if the channel isn't open. */
+    /**
+     * Handshake + feature flags + "send me notifications". AirPods answer with their current battery, ear
+     * state and settings. Safe to repeat: after a hand-over from another device they sometimes ignore the
+     * first request, so the service re-sends it if no battery report arrives.
+     */
+    suspend fun subscribe() {
+        send(Aap.HANDSHAKE)
+        delay(200)
+        send(Aap.SET_FEATURE_FLAGS)
+        delay(100)
+        send(Aap.REQUEST_NOTIFICATIONS)
+    }
+
     suspend fun send(packet: ByteArray): Boolean = withContext(Dispatchers.IO) {
         val s = socket ?: return@withContext false
         try {

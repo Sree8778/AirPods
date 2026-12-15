@@ -161,17 +161,28 @@ object PodRepository {
      * Take the AirPods to this phone: claim ownership and ask every other connected host to let go.
      * @param reverse true when undoing a takeover by another device ("Move back").
      */
+    /**
+     * Other devices (iPad, Mac) recently seen sharing these AirPods. Kept across reconnects: right after we
+     * reconnect the AirPods may list only us, but the device we're taking them from still has to be told,
+     * or it grabs them straight back.
+     */
+    @Volatile var recentOtherHosts: Set<String> = emptySet()
+
     suspend fun takeOver(selfMac: String?, reverse: Boolean = false): Boolean {
         val conn = connection ?: return false
         val ok = conn.send(dev.podbridge.protocol.SmartRouting.ownsConnection(true))
-        state.value.hosts.filter { it != selfMac }.forEach { mac ->
+        val targets = (state.value.hosts + recentOtherHosts).filter { it != selfMac }.distinct()
+        targets.forEach { mac ->
             conn.send(
                 if (reverse) dev.podbridge.protocol.SmartRouting.reverseRequest(mac)
                 else dev.podbridge.protocol.SmartRouting.hijackRequest(mac)
             )
         }
-        log("Take over (reverse=$reverse) → ${state.value.hosts.size - 1} other host(s)")
+        log("Take over (reverse=$reverse) → ${targets.size} other device(s)")
         update { it.copy(movedToMac = null) }
+        // Now that we're the active device again, ask for a fresh battery / ear / settings report.
+        kotlinx.coroutines.delay(500)
+        conn.send(dev.podbridge.protocol.Aap.REQUEST_NOTIFICATIONS)
         return ok
     }
 

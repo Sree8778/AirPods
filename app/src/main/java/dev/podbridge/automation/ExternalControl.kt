@@ -85,7 +85,7 @@ class ExternalControlReceiver : BroadcastReceiver() {
         } ?: return
         val pending = goAsync()
         CoroutineScope(Dispatchers.Main).launch {
-            try { AutomationRunner.run(context, a) } finally { pending.finish() }
+            try { AutomationRunner.run(context, a, source = "Other app") } finally { pending.finish() }
         }
     }
 }

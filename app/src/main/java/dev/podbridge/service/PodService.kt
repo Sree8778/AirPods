@@ -103,20 +103,31 @@ class PodService : Service() {
                 // Both pods in the case = put away on purpose (no alert); otherwise they were left behind.
                 val putAway = state.earStates?.let { (a, b) -> a == EarState.IN_CASE && b == EarState.IN_CASE } == true
                 val movedKnown = state.movedToMac != null || otherHostPlaying(state)
+                // Still in your ears when they dropped from this phone = you're wearing them on another
+                // device (iPad, Mac). AirPods connected elsewhere advertise weakly, so the radio probe
+                // below can miss them; this can't be "left behind" either.
+                val now = SystemClock.elapsedRealtime()
+                // Worn recently, and not taken out well before the drop. AirPods can report "out" in the
+                // last moments of a hand-over to another device, so ignore an "out" in the final 5 s.
+                val worn = (state.podsInEar ?: 0) > 0 ||
+                    (lastWornAt > 0 && now - lastWornAt < 30 * 60_000L && (lastOutAt < lastWornAt || now - lastOutAt < 5_000))
                 shutdown()
                 scope.launch {
                     WidgetSnapshot.markDisconnected(this@PodService)
                     dev.podbridge.wear.WearSync.publish(this@PodService, PodRepository.state.value)
                     // Still right here (strong Bluetooth signal) but no longer connected to us = another
                     // device (iPad, laptop) took them. That's not "left behind".
-                    val moved = !putAway && (movedKnown || stillNearby())
+                    val moved = !putAway && (movedKnown || worn || stillNearby())
+                    if (worn && !movedKnown) PodRepository.log("Disconnected while worn: AirPods moved to another device")
                     val reason = when {
                         moved -> SeenReason.MOVED_TO_OTHER_DEVICE
                         putAway -> SeenReason.PUT_AWAY
                         else -> SeenReason.LEFT_BEHIND
                     }
                     LastSeenRecorder.record(this@PodService, name, reason)
-                    if (moved) enterStandby(name) else stopSelf()
+                    // Never stop outright: wait quietly so a reconnect (or playing here) is noticed.
+                    // Android may refuse to restart a stopped service from the background.
+                    enterStandby(name, moved)
                 }
             }
             ACTION_USE_HERE -> scope.launch {
@@ -158,6 +169,17 @@ class PodService : Service() {
                 PodRepository.update { it.copy(controlChannelConnected = connected, controlChannelError = error) }
                 PodRepository.log(if (connected) "Control channel open" else "Control channel: ${error ?: "closed"}")
                 if (connected) ensureAudio(device)
+                if (connected) scope.launch {
+                    // No battery report = the AirPods ignored our subscription (common right after a
+                    // hand-over). Ask again, so battery, ear detection and settings work.
+                    repeat(3) { attempt ->
+                        delay(3_000)
+                        val st = PodRepository.state.value
+                        if (st.batteryExact || !st.controlChannelConnected) return@launch
+                        PodRepository.log("No report from AirPods yet; asking again (${attempt + 1})")
+                        connection?.subscribe()
+                    }
+                }
                 if (connected) dev.podbridge.eq.EqEngine.setRouteActive(true)
                 if (connected) scope.launch {
                     delay(900) // let the first battery report arrive
@@ -207,6 +229,8 @@ class PodService : Service() {
         // Only trust strong adverts (our own AirPods are next to the phone) and don't
         // overwrite the exact AAP battery once we have it.
         if (info.rssi < -65) return
+        // Ignore other people's AirPods: once we know our model, only accept its adverts.
+        FindSettings.get(this).value.modelId?.let { if (info.modelId != it) return }
         // Remember our AirPods' BLE model so Find Nearby can ignore other people's.
         if (info.rssi > -55) FindSettings.get(this).let { f ->
             if (f.value.modelId != info.modelId) f.update { it.copy(modelId = info.modelId) }
@@ -247,6 +271,9 @@ class PodService : Service() {
                 media.autoPauseEnabled = AppPrefs.get(this).value.autoPause
                 val before = PodRepository.state.value.podsInEar
                 val inEar = media.onEarDetection(e.primary, e.secondary)
+                val now = SystemClock.elapsedRealtime()
+                if (inEar > 0) lastWornAt = now else lastOutAt = now
+                PodRepository.log("Ear packet: ${e.primary} / ${e.secondary} → $inEar in ear")
                 PodRepository.update { it.copy(podsInEar = inEar, earStates = e.primary to e.secondary) }
                 recordBattery()
                 // Automations: "when I put them in" / "when I take them out"
@@ -291,6 +318,10 @@ class PodService : Service() {
                     PodRepository.log("Learned this phone's address")
                 }
                 PodRepository.update { it.copy(hosts = macs) }
+                val self = sw.value.selfMac
+                if (self != null) macs.filter { it != self }.takeIf { it.isNotEmpty() }?.let { others ->
+                    PodRepository.recentOtherHosts = (PodRepository.recentOtherHosts + others).toList().takeLast(4).toSet()
+                }
                 PodRepository.log("Hosts: ${macs.size} connected")
             }
             is AapEvent.AudioSource -> {
@@ -496,25 +527,28 @@ class PodService : Service() {
     // ───────────── Standby: AirPods are on another device ─────────────
 
     private var standby = false
+    /** When the AirPods were last reported in an ear / out of both ears (elapsedRealtime); kept across reconnects. */
+    private var lastWornAt = 0L
+    private var lastOutAt = 0L
     private var standbyTimeout: kotlinx.coroutines.Job? = null
 
-    private fun enterStandby(name: String) {
+    private fun enterStandby(name: String, moved: Boolean = true) {
         standby = true
         inStandby = true
         phonePlaying = getSystemService(AudioManager::class.java).isMusicActive
         PodRepository.update { it.copy(bluetoothConnected = false) }
         val nm = getSystemService(NotificationManager::class.java)
         nm.cancel(SWITCH_NOTIF_ID)
-        try { nm.notify(NOTIF_ID, standbyNotification(name)) } catch (_: SecurityException) {}
+        try { nm.notify(NOTIF_ID, standbyNotification(name, moved)) } catch (_: SecurityException) {}
         getSystemService(AudioManager::class.java).registerAudioPlaybackCallback(playbackCallback, null)
         calls.onRinging = { autoTakeOver("call") }
         calls.start()
         standbyTimeout = scope.launch {
-            delay(STANDBY_MAX_MS)
+            delay(if (moved) STANDBY_MAX_MS else STANDBY_DISCONNECTED_MS)
             exitStandby()
             stopSelf()
         }
-        PodRepository.log("Standby: AirPods are on another device")
+        PodRepository.log(if (moved) "Standby: AirPods are on another device" else "Standby: waiting for AirPods to reconnect")
         requestTileRefresh()
     }
 
@@ -528,7 +562,7 @@ class PodService : Service() {
         requestTileRefresh()
     }
 
-    private fun standbyNotification(name: String): Notification {
+    private fun standbyNotification(name: String, moved: Boolean = true): Notification {
         val useHere = PendingIntent.getService(
             this, 20, Intent(this, PodService::class.java).setAction(ACTION_USE_HERE),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -540,8 +574,11 @@ class PodService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, PodBridgeApp.CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_tile)
-            .setContentTitle("$name are on another device")
-            .setContentText("Play something here and they'll switch back automatically.")
+            .setContentTitle(if (moved) "$name are on another device" else "$name disconnected")
+            .setContentText(
+                if (moved) "Play something here and they'll switch back automatically."
+                else "Waiting for them to reconnect. Tap Connect to bring them back now."
+            )
             .setContentIntent(open)
             .addAction(0, "Connect to This Phone", useHere)
             .addAction(0, "Dismiss", dismiss)
@@ -655,6 +692,7 @@ class PodService : Service() {
         private const val NO_AUDIO_NOTIF_ID = 4
         private const val IDLE_RELEASE_MS = 15_000L
         private const val STANDBY_MAX_MS = 3 * 60 * 60_000L
+        private const val STANDBY_DISCONNECTED_MS = 15 * 60_000L
         const val ACTION_USE_HERE = "dev.podbridge.USE_HERE"
         const val ACTION_STOP_STANDBY = "dev.podbridge.STOP_STANDBY"
 

@@ -35,8 +35,9 @@ object AutomationRunner {
             }
     }
 
-    suspend fun run(context: Context, a: Automation) {
-        PodRepository.log("Automation: ${a.whenText()} → ${a.doText()}")
+    /** @param source who asked ("Watch", "Other app"); null = a saved automation rule. */
+    suspend fun run(context: Context, a: Automation, source: String? = null) {
+        PodRepository.log(if (source != null) "$source: ${a.doText()}" else "Automation: ${a.whenText()} → ${a.doText()}")
         a.mode?.let { PodRepository.setListeningMode(it) }
         a.conversationAwareness?.let { PodRepository.setConversationalAwareness(it) }
         a.eq?.let { id ->

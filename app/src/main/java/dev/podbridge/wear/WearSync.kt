@@ -63,7 +63,7 @@ class PhoneWearListener : WearableListenerService() {
             when {
                 cmd == "use_here" -> Switcher.useOnThisPhone(this@PhoneWearListener)
                 cmd.startsWith("mode:") -> ExternalControl.modeFromName(cmd.removePrefix("mode:"))?.let {
-                    AutomationRunner.run(this@PhoneWearListener, Automation(mode = it))
+                    AutomationRunner.run(this@PhoneWearListener, Automation(mode = it), source = "Watch")
                 }
             }
         }
