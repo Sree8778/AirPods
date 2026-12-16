@@ -195,7 +195,7 @@ fun AutomationEditScreen(id: String?, onBack: () -> Unit) {
 
         val pairs by dev.podbridge.data.Profiles.list.collectAsState()
         if (pairs.size > 1 || a.pairAddress != null) {
-            ChoiceGroup("Applies To", listOf<Pair<String, String?>>("Any AirPods" to null) + pairs.map { it.name to it.address },
+            ChoiceGroup("Applies To", listOf<Pair<String, String?>>("Any AirPods" to null) + pairs.map { (dev.podbridge.ui.Demo.name(it.name) ?: it.name) to it.address },
                 a.pairAddress) { a = a.copy(pairAddress = it) }
         }
 

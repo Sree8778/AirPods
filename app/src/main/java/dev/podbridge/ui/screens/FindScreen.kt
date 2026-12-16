@@ -79,7 +79,7 @@ fun FindScreen(onBack: () -> Unit, openAppSettings: () -> Unit, openNearby: () -
                 }
             }
             Column(Modifier.padding(16.dp)) {
-                Text(pod.deviceName ?: latest?.deviceName ?: "AirPods", style = Type.title3, color = p.label)
+                Text(dev.podbridge.ui.Demo.name(pod.deviceName ?: latest?.deviceName) ?: "AirPods", style = Type.title3, color = p.label)
                 Text(statusLine(pod, latest), style = Type.subhead, color = p.secondaryLabel)
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

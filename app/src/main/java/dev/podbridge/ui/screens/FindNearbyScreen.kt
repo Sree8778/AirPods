@@ -47,7 +47,7 @@ fun FindNearbyScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     val modelId = remember { FindSettings.get(context).value.modelId }
     val podState by PodRepository.state.collectAsState()
-    val name = podState.deviceName ?: "AirPods"
+    val name = dev.podbridge.ui.Demo.name(podState.deviceName) ?: "AirPods"
     val connected = podState.bluetoothConnected
     DisposableEffect(Unit) { onDispose { FindSound.stop() } }
     var best by remember { mutableStateOf<ProximityInfo?>(null) }

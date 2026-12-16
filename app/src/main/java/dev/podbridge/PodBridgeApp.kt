@@ -8,6 +8,7 @@ class PodBridgeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         dev.podbridge.data.Profiles.init(this)
+        dev.podbridge.ui.Demo.init(this)
         dev.podbridge.eq.EqEngine.init(this)
         // osmdroid: identify ourselves to the OpenStreetMap tile servers and cache tiles in app storage.
         org.osmdroid.config.Configuration.getInstance().apply {

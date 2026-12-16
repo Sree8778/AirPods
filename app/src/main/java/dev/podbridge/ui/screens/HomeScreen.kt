@@ -71,7 +71,7 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
         val viewingOther = profile != null && s.deviceAddress != null && s.deviceAddress != profile.address
         Spacer(Modifier.height(24.dp))
         LargeTitle(
-            if (viewingOther || !s.bluetoothConnected) profile?.name ?: s.deviceName ?: "AirPods" else s.deviceName ?: "AirPods",
+            dev.podbridge.ui.Demo.name(if (viewingOther || !s.bluetoothConnected) profile?.name ?: s.deviceName ?: "AirPods" else s.deviceName ?: "AirPods")!!,
             when {
                 viewingOther -> "Not connected · ${profile?.modelName ?: "AirPods"}"
                 live -> "Connected · ${s.modelName}"
@@ -240,11 +240,11 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
 
         // ── About ──
         Section(header = "About") {
-            ListRow("Name", value = s.deviceName ?: "—", chevron = live, enabled = live, onClick = { renaming = true })
+            ListRow("Name", value = dev.podbridge.ui.Demo.name(s.deviceName) ?: "—", chevron = live, enabled = live, onClick = { renaming = true })
             Divider()
             ListRow("Model Name", value = s.modelName)
             s.info.modelNumber?.let { Divider(); ListRow("Model Number", value = it) }
-            s.info.serialNumber?.let { Divider(); ListRow("Serial Number", value = it) }
+            s.info.serialNumber?.let { Divider(); ListRow("Serial Number", value = dev.podbridge.ui.Demo.serial(it)!!) }
         }
 
         Section(footer = "EZ Pair is free software (GPL-3.0). It isn't affiliated with or endorsed by Apple.") {
@@ -262,7 +262,7 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
         Column(Modifier.fillMaxWidth().background(p.background.copy(alpha = scrimAlpha))) {
             Box(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = if (headerAlpha > 0f) 44.dp else 0.dp, max = if (headerAlpha > 0f) 80.dp else 0.dp), contentAlignment = Alignment.Center) {
                 Text(
-                    s.deviceName ?: "AirPods", style = Type.headline, color = p.label, maxLines = 1,
+                    dev.podbridge.ui.Demo.name(s.deviceName) ?: "AirPods", style = Type.headline, color = p.label, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = headerAlpha },
                 )

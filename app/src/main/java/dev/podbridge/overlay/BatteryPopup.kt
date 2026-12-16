@@ -128,7 +128,7 @@ private fun PopupContent(onGone: () -> Unit) {
                     .background(p.card).padding(top = 22.dp, bottom = 18.dp, start = 18.dp, end = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(s.deviceName ?: "AirPods", style = Type.title3, color = p.label, maxLines = 1)
+                Text(dev.podbridge.ui.Demo.name(s.deviceName) ?: "AirPods", style = Type.title3, color = p.label, maxLines = 1)
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
                     BatteryRing("Left", s.left.level, s.left.charging, size = 76.dp) {

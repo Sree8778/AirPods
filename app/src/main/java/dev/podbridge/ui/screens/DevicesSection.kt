@@ -56,7 +56,7 @@ fun DevicesSection(actions: AppActions) {
         )
         // Other hosts the AirPods report
         s.hosts.filter { it != sw.selfMac }.forEach { mac ->
-            val type = sw.hostNames[mac]
+            val type = dev.podbridge.ui.Demo.name(sw.hostNames[mac])
             Divider(62.dp)
             ListRow(
                 type ?: "Another Device", icon = iconFor(type), iconColor = p.gray,
@@ -70,7 +70,7 @@ fun DevicesSection(actions: AppActions) {
         }
         if (s.hosts.none { it != sw.selfMac } && elsewhere != null) {
             Divider(62.dp)
-            ListRow(sw.hostNames[elsewhere] ?: "Another Device", icon = iconFor(sw.hostNames[elsewhere]), iconColor = p.gray, subtitle = "In use")
+            ListRow(dev.podbridge.ui.Demo.name(sw.hostNames[elsewhere]) ?: "Another Device", icon = iconFor(sw.hostNames[elsewhere]), iconColor = p.gray, subtitle = "In use")
         }
         if (!onThisPhone) {
             Divider(0.dp)

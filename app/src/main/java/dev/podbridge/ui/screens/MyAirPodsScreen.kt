@@ -52,7 +52,7 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
                 if (i > 0) Divider(62.dp)
                 val connected = pod.bluetoothConnected && pod.deviceAddress == pair.address
                 ListRow(
-                    pair.name,
+                    dev.podbridge.ui.Demo.name(pair.name)!!,
                     icon = Icons.Default.Headphones,
                     iconColor = if (connected) p.green else p.gray,
                     subtitle = subtitle(pair, connected),
@@ -67,7 +67,7 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
         val currentPair = list.firstOrNull { it.address == current }
         if (currentPair != null) Section(
             header = "Model",
-            footer = "EZ Pair detects the model by itself. If ${currentPair.name} shows the wrong picture or features, pick the model here.",
+            footer = "EZ Pair detects the model by itself. If ${dev.podbridge.ui.Demo.name(currentPair.name)} shows the wrong picture or features, pick the model here.",
         ) {
             val detected = pod.detectedModel.takeIf { pod.deviceAddress == currentPair.address }
             ListRow(
@@ -81,7 +81,7 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
         val colors = PodColor.choicesFor(currentPair?.modelName ?: pod.exactModel.takeIf { pod.deviceAddress == current })
         if (currentPair != null && colors.isNotEmpty()) Section(
             header = "Colour",
-            footer = "Used for the picture of ${currentPair.name} in EZ Pair.",
+            footer = "Used for the picture of ${dev.podbridge.ui.Demo.name(currentPair.name)} in EZ Pair.",
         ) {
             val selected = currentPair.color ?: colors.first()
             colors.forEachIndexed { i, c ->
@@ -100,7 +100,7 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
         if (removable.isNotEmpty()) Section(header = "Forget a Pair", footer = "Removes that pair's history and settings from EZ Pair. It stays paired with your phone.") {
             removable.forEachIndexed { i, pair ->
                 if (i > 0) Divider()
-                ListRow("Forget ${pair.name}", titleColor = p.red, onClick = { forgetting = pair })
+                ListRow("Forget ${dev.podbridge.ui.Demo.name(pair.name)}", titleColor = p.red, onClick = { forgetting = pair })
             }
         }
     }
@@ -134,7 +134,7 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
     forgetting?.let { pair ->
         AlertDialog(
             onDismissRequest = { forgetting = null }, containerColor = p.card,
-            title = { Text("Forget ${pair.name}?", style = Type.headline, color = p.label) },
+            title = { Text("Forget ${dev.podbridge.ui.Demo.name(pair.name)}?", style = Type.headline, color = p.label) },
             text = { Text("Its battery history, last-seen locations and equalizer settings will be deleted.", style = Type.subhead, color = p.secondaryLabel) },
             confirmButton = { TextButton(onClick = { Profiles.forget(context, pair.address); forgetting = null }) { Text("Forget", color = p.red) } },
             dismissButton = { TextButton(onClick = { forgetting = null }) { Text("Cancel", color = p.accent) } },
