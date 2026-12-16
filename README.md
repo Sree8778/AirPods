@@ -42,7 +42,7 @@ in an open-source app that talks to your AirPods directly.
 </table>
 
 > [!NOTE]
-> Tested with **AirPods Pro 3**, **AirPods Pro 2**, **AirPods Pro** and **AirPods 4** on a **Pixel 9 (Android 17)**
+> Tested with **AirPods Pro (1st generation)**, **AirPods Pro 2**, **AirPods Pro 3** and **AirPods 4** on a **Pixel 9 (Android 17)**
 > and a **Samsung Galaxy S24 Ultra**, plus a **Galaxy Watch 7**. EZ Pair isn't affiliated with or endorsed by Apple.
 > See the [disclaimer](#disclaimer).
 
@@ -90,6 +90,22 @@ EZ Pair brings those features back:
   See [Privacy](docs/PRIVACY.md).
 - **It's open source.** Anyone can read the code, check what it does and build it themselves.
 
+## Tested on
+
+| AirPods | Tested | What works |
+|---|:---:|---|
+| **AirPods Pro 3** | ✅ | Everything, including heart rate |
+| **AirPods Pro 2** | ✅ | Everything except heart rate (Pro 3 only) |
+| **AirPods Pro** (1st generation) | ✅ | Battery, noise control, ear detection, press and hold, EQ, Find My |
+| **AirPods 4** | ✅ | Battery, ear detection, press and hold, EQ, Find My. Noise control on the model with ANC |
+| AirPods 2 and 3, AirPods Max | Not yet | Same protocol, so they should work. Reports welcome |
+
+| Device | Tested |
+|---|---|
+| **Pixel 9**, Android 17 | ✅ Main test phone |
+| **Samsung Galaxy S24 Ultra** | ✅ |
+| **Galaxy Watch 7**, Wear OS | ✅ Watch app, tile and complications |
+
 ## Install
 
 | | How |
@@ -106,7 +122,7 @@ and **Notifications**. Then put your AirPods in your ears and they appear within
 | | |
 |---|---|
 | **Phone** | Android 13 or newer. Full controls need **Android 16 QPR3 or newer** (Android 17 recommended). |
-| **AirPods** | AirPods Pro 3, Pro 2, Pro and AirPods 4 are tested. AirPods 2, 3, 4 with ANC and AirPods Max use the same protocol, but haven't been tested yet. |
+| **AirPods** | Tested on AirPods Pro (1st generation), Pro 2, Pro 3 and AirPods 4. See [Tested on](#tested-on). |
 | **Watch** (optional) | Wear OS 3 or newer, paired with the same phone. |
 
 Older Android versions have a Bluetooth bug that blocks the channel AirPods use for settings. On those
@@ -181,6 +197,181 @@ phones, EZ Pair shows the battery from Bluetooth adverts only.
 
 Every screen adapts to the AirPods you're wearing. AirPods without noise cancellation never show noise
 controls, and AirPods Max get their own picture and colour.
+
+## Features in detail
+
+### Every AirPods model gets its own look
+
+EZ Pair remembers every pair you've used. Tap **4 pairs · Switch** at the top of the home screen, or open
+**My AirPods**, to view any of them. Each pair shows its own 3D model, last known battery and settings, and the
+screen shows only the controls that model supports.
+
+<p align="center">
+<img src="docs/media/switch-pairs.gif" width="340" alt="Switching between AirPods 4, AirPods Pro, AirPods Pro 2 and AirPods Pro 3" />
+</p>
+
+<p align="center">
+<img src="docs/media/models-compared.png" alt="AirPods 4, AirPods Pro, AirPods Pro 2 and AirPods Pro 3 side by side in EZ Pair" /><br/>
+<sub>From left: AirPods 4, AirPods Pro (1st generation), AirPods Pro 2 and AirPods Pro 3. Each has its own case
+and earbud shape, and the connected pair shows live battery.</sub>
+</p>
+
+<table>
+<tr>
+<td width="40%" align="center" valign="top"><img src="docs/media/screen-pairs.png" width="280" alt="My AirPods screen listing four pairs and the model picker" /></td>
+<td valign="top">
+
+### My AirPods
+
+- Lists every pair with its model, when it was last connected and its last battery levels
+- The connected pair has a tick; the others show what they reported last time
+- **Model:** EZ Pair detects the model by itself, but you can pick it if a pair is shown wrong
+- **Forget a pair** removes its history and settings from EZ Pair without unpairing it from your phone
+- Each pair keeps its **own** equalizer, battery health, Find My history and automations
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="40%" align="center" valign="top"><img src="docs/media/screen-find.png" width="280" alt="Find My screen with a map, Play Sound, Directions and Find buttons" /></td>
+<td valign="top">
+
+### 📍 Find My
+
+- **Map:** where your AirPods were when they were last with your phone. The location is saved when they
+  disconnect, when you put them in the case and every few minutes while you wear them
+- **Play Sound** plays a chime on the AirPods so you can hear where they are
+- **Directions** opens walking directions to the last known spot
+- **Notify When Left Behind** alerts you if you walk away without them, except at places you trust, such as home
+- **Mark As Lost** and **Find My on iCloud** open Apple's own website, where you sign in with Apple directly
+
+<sub>The map in these screenshots shows a demo location, not a real one.</sub>
+
+</td>
+</tr>
+<tr>
+<td width="40%" align="center" valign="top"><img src="docs/media/screen-find_2.png" width="280" alt="Find My history list showing where the AirPods were seen" /></td>
+<td valign="top">
+
+### Location history
+
+- A timeline of the last places your AirPods were seen, and why: put in the case, disconnected, moved to
+  another device, or left behind
+- Tap an entry to get walking directions to it
+- **Clear History** deletes it all. History never leaves your phone
+
+</td>
+</tr>
+<tr>
+<td width="40%" align="center" valign="top"><img src="docs/media/find-nearby.gif" width="280" alt="Find Nearby radar getting warmer as the AirPods get closer" /></td>
+<td valign="top">
+
+### Find Nearby
+
+- A full-screen **warmer / colder** radar that uses the AirPods' Bluetooth signal to tell you how close you are
+- Shows **Here** when you're right next to them
+- **Play Sound** right from the radar
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="40%" align="center" valign="top"><img src="docs/media/equalizer.gif" width="280" alt="Switching equalizer presets: Bass Boost, Bass Reducer and Flat" /></td>
+<td valign="top">
+
+### 🎚️ Equalizer
+
+- **10 bands** from 31 Hz to 16 kHz, with a live curve
+- **14 presets**, such as Bass Boost, Treble Boost, Vocal Booster, Podcast, Late Night, Rock and Jazz, plus your own Custom curve
+- Works with music apps that support Android audio effects, such as Spotify and YouTube Music
+
+</td>
+</tr>
+<tr>
+<td width="40%" align="center" valign="top"><img src="docs/media/screen-eq.png" width="280" alt="Equalizer showing a Personal EQ curve for each ear" /></td>
+<td valign="top">
+
+### Personal EQ and hearing test
+
+- A short **listening test** measures how well each ear hears each frequency
+- EZ Pair then builds a **Personal** curve, tuned separately for the left and right ear
+- Retake the test any time
+
+</td>
+</tr>
+<tr>
+<td width="40%" align="center" valign="top"><img src="docs/media/screen-heart.png" width="280" alt="Heart Rate screen starting the AirPods Pro 3 sensor" /></td>
+<td valign="top">
+
+### ❤️ Heart rate
+
+- **Live BPM** from the sensors in AirPods Pro 3, while you wear them
+- A graph with the **low, average and high** over the session
+- Also on the watch app
+- Experimental and for fitness only, not for medical use
+
+</td>
+</tr>
+<tr>
+<td width="40%" align="center" valign="top"><img src="docs/media/screen-battery.png" width="280" alt="Battery Health screen with estimated capacity, charge cycles and daily drain" /></td>
+<td valign="top">
+
+### 🔋 Battery health
+
+- **Estimated capacity** of each AirPod, worked out from how fast they drain while you listen
+- How long a full charge lasts for each AirPod, next to Apple's rated time
+- **Charge cycles** and total listening time
+- A chart of battery drain over the last 7 days
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="40%" align="center" valign="top"><img src="docs/media/screen-tryhead.png" width="280" alt="Head Gestures test screen" /></td>
+<td valign="top">
+
+### 🙂 Head gestures
+
+- **Nod** to answer a call and **shake your head** to decline it
+- A test screen shows your head movement live, so you can practise
+- Head tracking runs only while this screen is open or while a call is ringing
+
+</td>
+</tr>
+<tr>
+<td width="40%" align="center" valign="top"><img src="docs/media/screen-auto.png" width="280" alt="Automations screen with rules, suggestions and Tasker intents" /></td>
+<td valign="top">
+
+### ⚙️ Automations and Tasker
+
+- **Rules** such as "when I put them in, turn on Noise Cancellation" or "at 10 PM, Late Night EQ"
+- Triggers: connect, put in, take out, or a time of day
+- Actions: noise mode, EQ, volume and Conversation Awareness
+- **Allow Other Apps** lets Tasker, MacroDroid and others control the AirPods with broadcast intents. It's off
+  until you turn it on. See [Automations and Tasker](docs/AUTOMATIONS.md)
+
+</td>
+</tr>
+<tr>
+<td width="40%" align="center" valign="top"><img src="docs/media/screen-access.png" width="280" alt="Accessibility settings: press speed, press and hold duration and tone volume" /></td>
+<td valign="top">
+
+### ♿ Accessibility
+
+- **Press speed** and **press-and-hold duration** for the stem
+- **Noise cancellation with one AirPod**
+- **Tone volume** for the AirPods' own sounds
+- **Volume swipe** on the stem, and how fast it repeats
+
+</td>
+</tr>
+</table>
 
 ## Design principles
 

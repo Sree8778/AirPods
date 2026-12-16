@@ -56,7 +56,8 @@ fun FindScreen(onBack: () -> Unit, openAppSettings: () -> Unit, openNearby: () -
     val pair by dev.podbridge.data.Profiles.current.collectAsState()
     val store = remember(pair) { LastSeenStore.get(context) }
     val settings = remember { FindSettings.get(context) }
-    val entries by store.entries.collectAsState()
+    val storedEntries by store.entries.collectAsState()
+    val entries = dev.podbridge.ui.Demo.lastSeen(storedEntries)
     val cfg by settings.config.collectAsState()
     val pod by PodRepository.state.collectAsState()
     val latest = entries.firstOrNull { it.hasLocation }
@@ -110,9 +111,9 @@ fun FindScreen(onBack: () -> Unit, openAppSettings: () -> Unit, openNearby: () -
             )
             AnimatedVisibility(showPlaces && cfg.notifyWhenLeftBehind) {
                 Column {
-                    cfg.trustedPlaces.forEach { place ->
+                    cfg.trustedPlaces.forEachIndexed { index, place ->
                         Divider(62.dp)
-                        ListRow(place.name, modifier = Modifier.padding(start = 46.dp), trailing = {
+                        ListRow(dev.podbridge.ui.Demo.placeName(index, place.name), modifier = Modifier.padding(start = 46.dp), trailing = {
                             Icon(Icons.Default.RemoveCircle, "Remove", tint = p.red, modifier = Modifier.size(22.dp)
                                 .clickable { settings.update { c -> c.copy(trustedPlaces = c.trustedPlaces - place) } })
                         })

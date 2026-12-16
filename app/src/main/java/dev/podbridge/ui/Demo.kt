@@ -26,4 +26,23 @@ object Demo {
     fun name(raw: String?): String? = if (enabled && raw != null) raw.replace(owner, "") else raw
 
     fun serial(raw: String?): String? = if (enabled && raw != null) "Hidden" else raw
+
+    private val demoPlaces = listOf(
+        Triple(40.7812, -73.9665, "Central Park, New York"),
+        Triple(40.7580, -73.9855, "Times Square, New York"),
+        Triple(40.7484, -73.9857, "Fifth Avenue, New York"),
+        Triple(40.7061, -73.9969, "Brooklyn Bridge, New York"),
+    )
+
+    /** In demo mode, moves every Find My location to a public place, so the map never shows where you've been. */
+    fun lastSeen(entries: List<dev.podbridge.data.LastSeen>): List<dev.podbridge.data.LastSeen> =
+        if (!enabled) entries else entries.mapIndexed { i, e ->
+            if (!e.hasLocation) e else demoPlaces[i % demoPlaces.size].let { (lat, lon, addr) ->
+                e.copy(latitude = lat, longitude = lon, address = addr, deviceName = name(e.deviceName) ?: e.deviceName)
+            }
+        }
+
+    /** In demo mode, trusted places show as "Home", "Work" and so on instead of their real address. */
+    fun placeName(index: Int, raw: String): String =
+        if (enabled) listOf("Home", "Work", "Gym", "Family").getOrElse(index) { "Place ${index + 1}" } else raw
 }
