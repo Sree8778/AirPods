@@ -1,0 +1,78 @@
+name: Bug report
+description: Something in EZ Pair doesn't work as it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make EZ Pair better. The quickest way to report a bug is **Diagnostics → Report a Bug**
+        in the app (at the bottom of the home screen). It fills in most of this form for you, with your name,
+        serial numbers and Bluetooth addresses removed.
+
+        Please don't post personal details here: this issue is public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What went wrong, and what did you expect to happen instead?
+      placeholder: Noise Cancellation turns back on by itself a few seconds after I choose Transparency.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Connect the AirPods
+        2. Open EZ Pair and tap Transparency
+        3. Wait about 5 seconds
+    validations:
+      required: true
+  - type: input
+    id: airpods
+    attributes:
+      label: AirPods model
+      placeholder: AirPods Pro 2 (USB-C)
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 9, Android 17
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: EZ Pair version
+      description: Shown at the top of the bug report from the app, or in Android Settings → Apps → EZ Pair.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Once
+    validations:
+      required: false
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Paste the report from Diagnostics → Report a Bug. It's copied to your clipboard when you tap the button.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots or screen recordings help. Turn on demo mode or crop out names first.
+    validations:
+      required: false

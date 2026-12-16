@@ -184,8 +184,13 @@ See [Building](docs/BUILDING.md) for more.
 
 ## Contributing
 
-Bug reports and pull requests are welcome. Please include your phone, Android version and AirPods model, and a
-log from **Diagnostics** (at the bottom of the home screen) if you can.
+**Found a bug?** In the app, open **Diagnostics** (at the bottom of the home screen) and tap **Report a Bug**.
+It opens a GitHub issue with your phone, Android version, AirPods model and a diagnostics report filled in, with your
+name, serial numbers and Bluetooth addresses removed. You can also
+[open a bug report](https://github.com/Sree8778/AirPods/issues/new?template=bug_report.yml) or
+[suggest a feature](https://github.com/Sree8778/AirPods/issues/new?template=feature_request.yml) on GitHub.
+
+Pull requests are welcome too.
 
 ## License
 

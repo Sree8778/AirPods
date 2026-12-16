@@ -51,10 +51,22 @@ EZ Pair needs to be running in the background:
 - The watch has to be paired with that phone, and both apps must come from the same build.
   See [Wear OS app](WEAR_OS.md).
 
-## Getting logs to report a bug
+## Reporting a bug
 
-Connect the phone with USB debugging on and run:
+1. Open **Diagnostics** at the bottom of the home screen.
+2. Tap **Report a Bug**. EZ Pair copies a diagnostics report to your clipboard and opens a bug report on GitHub
+   with your phone, Android version, AirPods model and app version filled in.
+3. Describe what happened and the steps to make it happen, then submit.
+
+Your name, the AirPods' serial numbers and Bluetooth addresses are removed from the report first. GitHub issues
+are public, so check the text before you submit. Use **Copy Diagnostics** to copy the report without opening GitHub.
+
+You can also [open a bug report](https://github.com/Sree8778/AirPods/issues/new?template=bug_report.yml) yourself.
+
+### Getting a full log
+
+For problems the diagnostics don't explain, connect the phone with USB debugging on and run:
 ```
-adb logcat -s EZ Pair
+adb logcat --pid=$(adb shell pidof -s dev.podbridge)
 ```
-Before sharing logs, remove anything personal: Bluetooth addresses, the AirPods' serial number and the device name.
+Before sharing it, remove anything personal: Bluetooth addresses, the AirPods' serial number and device names.

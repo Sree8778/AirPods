@@ -18,7 +18,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -243,8 +245,31 @@ fun DebugScreen(onBack: () -> Unit) {
     val s by PodRepository.state.collectAsState()
     Column(Modifier.fillMaxSize().background(p.background)) {
         NavBar("Diagnostics", "AirPods", onBack)
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val profiles by dev.podbridge.data.Profiles.list.collectAsState()
+        fun report(open: Boolean) {
+            val facts = bugReportFacts(context, s)
+            val secrets = listOf(s.deviceName, s.deviceAddress, s.info.serialNumber, s.info.leftSerial, s.info.rightSerial) +
+                profiles.flatMap { listOf(it.name, it.address) }
+            val text = dev.podbridge.diag.BugReport.text(facts, secrets)
+            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("EZ Pair diagnostics", text))
+            if (open) {
+                android.widget.Toast.makeText(context, "Diagnostics copied. Opening GitHub…", android.widget.Toast.LENGTH_SHORT).show()
+                dev.podbridge.ui.Links.open(context, dev.podbridge.diag.BugReport.issueUrl(facts, secrets))
+            } else if (android.os.Build.VERSION.SDK_INT < 33) {
+                android.widget.Toast.makeText(context, "Diagnostics copied", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
         LazyColumn(Modifier.fillMaxSize().navigationBarsPadding()) {
             item {
+                Section(footer = "Opens a bug report on GitHub with these details filled in, and copies them to your clipboard. Your name, serial numbers and Bluetooth addresses are removed first. GitHub issues are public.") {
+                    ListRow("Report a Bug", icon = androidx.compose.material.icons.Icons.Default.BugReport, iconColor = p.red,
+                        titleColor = p.accent, onClick = { report(open = true) })
+                    Divider(inset = 58.dp)
+                    ListRow("Copy Diagnostics", icon = androidx.compose.material.icons.Icons.Default.ContentCopy, iconColor = p.gray,
+                        titleColor = p.accent, onClick = { report(open = false) })
+                }
                 Section(header = "Connection") {
                     ListRow("Bluetooth", value = if (s.bluetoothConnected) "Connected" else "Disconnected")
                     Divider()
@@ -270,4 +295,27 @@ fun DebugScreen(onBack: () -> Unit) {
             }
         }
     }
+}
+
+/** Facts for a bug report, taken from the app's current state. Personal details are removed later, by [dev.podbridge.diag.BugReport]. */
+private fun bugReportFacts(context: android.content.Context, s: dev.podbridge.data.PodState): dev.podbridge.diag.BugReport.Facts {
+    val version = try {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
+    } catch (_: Exception) { "?" }
+    val phone = listOf(android.os.Build.MANUFACTURER.replaceFirstChar { it.uppercase() }, android.os.Build.MODEL)
+        .distinct().joinToString(" ")
+    val android = android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")"
+    return dev.podbridge.diag.BugReport.Facts(
+        appVersion = version,
+        phone = phone,
+        android = android,
+        airPodsModel = if (s.deviceName == null && s.lastProximity == null) null else s.modelName,
+        firmware = s.info.firmware,
+        bluetoothConnected = s.bluetoothConnected,
+        controlChannelOpen = s.controlChannelConnected,
+        lastError = s.controlChannelError,
+        bleModel = s.lastProximity?.let { "0x%04X".format(it.modelId) },
+        controls = s.controls,
+        log = s.log,
+    )
 }

@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest something EZ Pair should do.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like EZ Pair to do?
+      placeholder: Show a notification when one AirPod is much lower than the other.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help you?
+    validations:
+      required: false
+  - type: input
+    id: airpods
+    attributes:
+      label: AirPods model
+      placeholder: AirPods 4
+    validations:
+      required: false
