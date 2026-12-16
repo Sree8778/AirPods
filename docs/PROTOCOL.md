@@ -1,6 +1,6 @@
 # Protocol notes
 
-These notes describe the parts of the AirPods protocol PodBridge uses. They're based on public community
+These notes describe the parts of the AirPods protocol EZ Pair uses. They're based on public community
 reverse-engineering, mainly [tyalie/AAP-Protocol-Definition](https://github.com/tyalie/AAP-Protocol-Definition)
 and the [LibrePods](https://github.com/kavishdevar/librepods) docs, and were checked against an AirPods Pro 3.
 The values aren't official and may differ between models and firmware versions.
@@ -14,19 +14,19 @@ The code lives in [`protocol/Aap.kt`](../app/src/main/java/dev/podbridge/protoco
 AirPods broadcast **"proximity pairing"** adverts: manufacturer data for Apple's company ID **`0x004C`**,
 message type **`0x07`**. They carry the model, approximate battery levels (in steps of 10%), charging state,
 which AirPods are in ears or in the case, and whether the lid is open. Any phone can read them without
-connecting, so PodBridge uses them when the control channel isn't open.
+connecting, so EZ Pair uses them when the control channel isn't open.
 
 ## 2. The control channel (AAP)
 
 The settings use Apple's **AAP** protocol over a classic Bluetooth **L2CAP** channel on **PSM `0x1001`**.
-Android has no public API for a classic L2CAP socket to a fixed PSM, so PodBridge uses `BluetoothSocket`'s
+Android has no public API for a classic L2CAP socket to a fixed PSM, so EZ Pair uses `BluetoothSocket`'s
 hidden constructor through [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass). The
 constructor's signature changed in Android 17, so the code tries both forms. Android 16 QPR3 fixed the
 Bluetooth stack bug that used to block this PSM.
 
 ### Opening the connection
 
-After the socket connects, PodBridge sends three packets:
+After the socket connects, EZ Pair sends three packets:
 
 | Packet | Bytes |
 |---|---|
@@ -86,7 +86,7 @@ another device.
 ## Device switching
 
 AirPods report which host is playing (`0x0E`) and which hosts are connected (`0x2E`). To take the AirPods
-from another device, PodBridge sends a switching request (`0x10`) that names the target device, and it claims
+from another device, EZ Pair sends a switching request (`0x10`) that names the target device, and it claims
 the connection with control `0x06 = 01`. When the phone has been idle for a while, it sends `0x06 = 00` so Apple
 devices can take the AirPods over. See [Device switching](DEVICE_SWITCHING.md).
 
@@ -104,14 +104,14 @@ frames): a little-endian 16-bit length, then a protobuf message.
    interval in µs (1 000 000 to start, 0 to stop) }.
 
 Readings then arrive about once a second: an 18-byte payload inside the heart-rate service's command, with
-the BPM at offset 1 and a known status trailer at offsets 15–17. PodBridge accepts only live log types (1, 3),
+the BPM at offset 1 and a known status trailer at offsets 15–17. EZ Pair accepts only live log types (1, 3),
 BPM between 30 and 220, and the known trailers. Credit: LibrePods pull request 702 and the RTBuddy probe (see
 [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md)).
 
 ## Head tracking
 
-PodBridge sends a start command on opcode `0x17`. Some firmware only responds to a second form of it, so
-PodBridge sends that one too if no samples arrive. While tracking runs, the AirPods send orientation samples.
-PodBridge combines two orientation values into pitch and yaw. The gesture detector then looks for a repeated
+EZ Pair sends a start command on opcode `0x17`. Some firmware only responds to a second form of it, so
+EZ Pair sends that one too if no samples arrive. While tracking runs, the AirPods send orientation samples.
+EZ Pair combines two orientation values into pitch and yaw. The gesture detector then looks for a repeated
 swing on one axis (a nod or a shake) that's large enough and mostly on that axis. See
 [`HeadGestureDetector.kt`](../app/src/main/java/dev/podbridge/protocol/HeadGestureDetector.kt).

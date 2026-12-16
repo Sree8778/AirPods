@@ -30,7 +30,7 @@ Time-based automations only change the AirPods if they're connected to the phone
 
 ## Tasker, MacroDroid and other apps
 
-PodBridge can be controlled by automation apps through broadcast intents. **This is off by default.** When it's on,
+EZ Pair can be controlled by automation apps through broadcast intents. **This is off by default.** When it's on,
 *any* app on your phone can change your AirPods' settings. Turn it on in
 **Automations → Allow Other Apps** only if you use such an app.
 
@@ -45,9 +45,9 @@ Send intents as a **broadcast** to the package **`dev.podbridge`**.
 | `dev.podbridge.action.SET_EQ` | `preset` (string) | `off`, `flat`, `bass_boost`, `bass_cut`, `treble_boost`, `treble_cut`, `vocal`, `spoken`, `acoustic`, `electronic`, `hiphop`, `rock`, `jazz`, `classical`, `late_night`, `personal`, `custom` |
 | `dev.podbridge.action.USE_HERE` | none | Bring the AirPods to this phone |
 
-### Event PodBridge sends
+### Event EZ Pair sends
 
-PodBridge broadcasts **`dev.podbridge.event.STATE`** whenever the battery, noise mode or connection changes:
+EZ Pair broadcasts **`dev.podbridge.event.STATE`** whenever the battery, noise mode or connection changes:
 
 | Extra | Type | Meaning |
 |---|---|---|

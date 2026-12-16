@@ -7,7 +7,7 @@ import androidx.browser.customtabs.CustomTabsIntent
 
 /**
  * Opens Apple's own Find My website. The user signs in on Apple's page, inside a browser tab,
- * so PodBridge never sees the Apple Account password or 2FA codes.
+ * so EZ Pair never sees the Apple Account password or 2FA codes.
  */
 object ICloudFind {
     private val URL: Uri = Uri.parse("https://www.icloud.com/find")

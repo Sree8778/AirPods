@@ -14,6 +14,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PodBridge"
+rootProject.name = "EZPair"
 include(":app")
 include(":wear")

@@ -31,7 +31,7 @@ import dev.podbridge.ui.components.*
 import dev.podbridge.ui.theme.LocalPalette
 import dev.podbridge.ui.theme.Type
 
-/** Every pair of AirPods PodBridge knows; pick one to see its battery, history and settings. */
+/** Every pair of AirPods EZ Pair knows; pick one to see its battery, history and settings. */
 @Composable
 fun MyAirPodsScreen(onBack: () -> Unit) {
     val p = LocalPalette.current
@@ -45,7 +45,7 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
     DetailPage("My AirPods", onBack) {
         Section(
             footer = "Each pair keeps its own battery health, Find My history and equalizer (including Personal EQ). " +
-                "PodBridge switches automatically when a pair connects; tap one to view it.",
+                "EZ Pair switches automatically when a pair connects; tap one to view it.",
         ) {
             if (list.isEmpty()) ListRow("No AirPods yet", subtitle = "Connect a pair and it will appear here.")
             list.forEachIndexed { i, pair ->
@@ -67,7 +67,7 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
         val currentPair = list.firstOrNull { it.address == current }
         if (currentPair != null) Section(
             header = "Model",
-            footer = "PodBridge detects the model by itself. If ${currentPair.name} shows the wrong picture or features, pick the model here.",
+            footer = "EZ Pair detects the model by itself. If ${currentPair.name} shows the wrong picture or features, pick the model here.",
         ) {
             val detected = pod.detectedModel.takeIf { pod.deviceAddress == currentPair.address }
             ListRow(
@@ -81,7 +81,7 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
         val colors = PodColor.choicesFor(currentPair?.modelName ?: pod.exactModel.takeIf { pod.deviceAddress == current })
         if (currentPair != null && colors.isNotEmpty()) Section(
             header = "Colour",
-            footer = "Used for the picture of ${currentPair.name} in PodBridge.",
+            footer = "Used for the picture of ${currentPair.name} in EZ Pair.",
         ) {
             val selected = currentPair.color ?: colors.first()
             colors.forEachIndexed { i, c ->
@@ -97,7 +97,7 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
         }
 
         val removable = list.filter { !(pod.bluetoothConnected && pod.deviceAddress == it.address) }
-        if (removable.isNotEmpty()) Section(header = "Forget a Pair", footer = "Removes that pair's history and settings from PodBridge. It stays paired with your phone.") {
+        if (removable.isNotEmpty()) Section(header = "Forget a Pair", footer = "Removes that pair's history and settings from EZ Pair. It stays paired with your phone.") {
             removable.forEachIndexed { i, pair ->
                 if (i > 0) Divider()
                 ListRow("Forget ${pair.name}", titleColor = p.red, onClick = { forgetting = pair })

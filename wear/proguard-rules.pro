@@ -1,3 +1,3 @@
-# PodBridge watch release shrinking rules.
+# EZ Pair watch release shrinking rules.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile

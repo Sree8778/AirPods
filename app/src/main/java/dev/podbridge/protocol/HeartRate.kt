@@ -1,5 +1,5 @@
 /*
- * PodBridge — heart rate from AirPods Pro 3.
+ * EZ Pair — heart rate from AirPods Pro 3.
  *
  * Protocol knowledge from LibrePods' experimental heart-rate work
  * (github.com/librepods-org/librepods, pull request 702, GPL-3.0) and the RTBuddy probe it is based on

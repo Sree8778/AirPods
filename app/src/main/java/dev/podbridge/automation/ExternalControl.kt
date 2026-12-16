@@ -12,7 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Lets Tasker, MacroDroid, Automate etc. control PodBridge with plain broadcast intents.
+ * Lets Tasker, MacroDroid, Automate etc. control EZ Pair with plain broadcast intents.
  * Off unless the user turns on "Allow other apps" — otherwise any installed app could change
  * the AirPods' settings.
  *
@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
  *   dev.podbridge.action.SET_EQ                       extra "preset": off | flat | bass_boost | … | personal | custom
  *   dev.podbridge.action.USE_HERE                     bring the AirPods to this phone
  *
- * PodBridge broadcasts dev.podbridge.event.STATE when battery / mode / connection change, with extras
+ * EZ Pair broadcasts dev.podbridge.event.STATE when battery / mode / connection change, with extras
  * connected, left, right, case (percent, -1 unknown), mode.
  */
 object ExternalControl {
@@ -66,7 +66,7 @@ object ExternalControl {
 class ExternalControlReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!AutomationStore.get(context).allowExternal.value) {
-            Log.i("PodBridge", "Ignored ${intent.action}: 'Allow other apps' is off")
+            Log.i("EZPair", "Ignored ${intent.action}: 'Allow other apps' is off")
             return
         }
         val a = when (intent.action) {

@@ -91,7 +91,7 @@ class AutomationAlarmReceiver : BroadcastReceiver() {
                 if (a != null && a.enabled && s.controlChannelConnected && pairOk) {
                     AutomationRunner.run(context, a)
                 } else if (a != null) {
-                    android.util.Log.i("PodBridge", "Timed automation skipped: AirPods not connected")
+                    android.util.Log.i("EZPair", "Timed automation skipped: AirPods not connected")
                 }
                 AutomationRunner.reschedule(context)
             } finally {

@@ -78,7 +78,7 @@ class PodTileService : TileService() {
 
             if (!s.connected) {
                 content.addContent(
-                    Text.Builder(context, if (s.time == 0L) "Open PodBridge on your phone" else "AirPods not connected")
+                    Text.Builder(context, if (s.time == 0L) "Open EZ Pair on your phone" else "AirPods not connected")
                         .setTypography(Typography.TYPOGRAPHY_CAPTION2)
                         .setColor(argb(GRAY))
                         .setMaxLines(2)

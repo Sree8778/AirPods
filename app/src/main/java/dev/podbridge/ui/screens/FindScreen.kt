@@ -133,7 +133,7 @@ fun FindScreen(onBack: () -> Unit, openAppSettings: () -> Unit, openNearby: () -
         Section(
             header = "Mark As Lost",
             footer = "Lost Mode, sounds from the case and Apple's crowd-sourced Find My network are available on Apple's website. " +
-                "You sign in with Apple directly — PodBridge never sees your password.",
+                "You sign in with Apple directly — EZ Pair never sees your password.",
         ) {
             ListRow("Activate Lost Mode", icon = Icons.Default.Lock, iconColor = p.red, onClick = { ICloudFind.open(context) },
                 trailing = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null, tint = p.tertiaryLabel, modifier = Modifier.size(20.dp)) })
@@ -161,7 +161,7 @@ fun FindScreen(onBack: () -> Unit, openAppSettings: () -> Unit, openNearby: () -
             }
         }
 
-        Section(footer = "Choose \"Allow all the time\" so the location is saved even when PodBridge is closed.") {
+        Section(footer = "Choose \"Allow all the time\" so the location is saved even when EZ Pair is closed.") {
             ListRow("Location Access", chevron = true, onClick = openAppSettings)
         }
     }
@@ -283,7 +283,7 @@ private fun PlaySoundDialog(connected: Boolean, onDismiss: () -> Unit) {
             title = { Text("AirPods Not Connected", style = Type.headline, color = p.label) },
             text = {
                 Text(
-                    "PodBridge can play the sound as soon as your AirPods reconnect to this phone. " +
+                    "EZ Pair can play the sound as soon as your AirPods reconnect to this phone. " +
                         "To play a sound right now, use Find My on iCloud.",
                     style = Type.subhead, color = p.secondaryLabel,
                 )

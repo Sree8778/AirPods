@@ -33,7 +33,7 @@ fun OnboardingScreen(onContinue: () -> Unit) {
             Spacer(Modifier.height(40.dp))
             HeroIllustration(Modifier.fillMaxWidth().height(200.dp), background = p.background)
             Spacer(Modifier.height(24.dp))
-            Text("Welcome to PodBridge", style = Type.largeTitle, color = p.label, textAlign = TextAlign.Center)
+            Text("Welcome to EZ Pair", style = Type.largeTitle, color = p.label, textAlign = TextAlign.Center)
             Spacer(Modifier.height(32.dp))
             Feature(Icons.Default.Tune, p.accent, "Full Control",
                 "Switch noise modes, Conversation Awareness, press-and-hold and more.")
@@ -43,7 +43,7 @@ fun OnboardingScreen(onContinue: () -> Unit) {
                 "Remember where your AirPods disconnected and find them nearby.")
         }
         Text(
-            "PodBridge needs Nearby devices, Location and Notifications. Your data never leaves this phone.",
+            "EZ Pair needs Nearby devices, Location and Notifications. Your data never leaves this phone.",
             style = Type.footnote, color = p.secondaryLabel, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
         )

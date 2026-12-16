@@ -6,7 +6,7 @@
     <application
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="PodBridge"
+        android:label="EZ Pair"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <!-- Needs the phone app; not a standalone watch app. -->

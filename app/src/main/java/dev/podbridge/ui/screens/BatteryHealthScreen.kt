@@ -95,7 +95,7 @@ fun BatteryHealthScreen(onBack: () -> Unit) {
         }
 
         Section(
-            footer = "Apple doesn't share true battery health with Android, so PodBridge estimates it from how fast your AirPods drain " +
+            footer = "Apple doesn't share true battery health with Android, so EZ Pair estimates it from how fast your AirPods drain " +
                 "while you wear them, compared with their rated listening time. History stays on this phone.",
         ) {
             ListRow("Reset History", titleColor = p.red, onClick = { confirmReset = true })

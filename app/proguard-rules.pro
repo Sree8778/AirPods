@@ -1,4 +1,4 @@
-# PodBridge release shrinking rules.
+# EZ Pair release shrinking rules.
 
 # The AirPods control channel reaches a hidden BluetoothSocket constructor through HiddenApiBypass,
 # which reads its own stub classes' fields by offset. Keep the library intact.

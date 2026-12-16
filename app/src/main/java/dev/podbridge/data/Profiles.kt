@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** A pair of AirPods PodBridge has connected to. */
+/** A pair of AirPods EZ Pair has connected to. */
 data class PairProfile(
     val address: String,
     val name: String,

@@ -1,6 +1,6 @@
 # Publishing on Google Play
 
-What has to be in place to publish PodBridge on Google Play, and what to enter in Play Console. Building the
+What has to be in place to publish EZ Pair on Google Play, and what to enter in Play Console. Building the
 signed bundles is covered in [Building → Release builds](BUILDING.md#release-builds-google-play).
 
 ## Status
@@ -21,11 +21,11 @@ signed bundles is covered in [Building → Release builds](BUILDING.md#release-b
 
 ## Store listing
 
-- **App name:** "PodBridge". Don't put "AirPods" or "Apple" in the title or the icon.
+- **App name:** "EZ Pair". Don't put "AirPods" or "Apple" in the title or the icon.
 - **Short description:** can say "for AirPods", for example "Battery, noise control and more for AirPods on Android."
-- **First line of the full description:** "PodBridge is an independent app. It is not affiliated with, endorsed
+- **First line of the full description:** "EZ Pair is an independent app. It is not affiliated with, endorsed
   by or sponsored by Apple Inc. AirPods is a trademark of Apple Inc."
-- **Screenshots:** use PodBridge's own screens. No Apple product photos, Apple marketing images or Apple icons.
+- **Screenshots:** use EZ Pair's own screens. No Apple product photos, Apple marketing images or Apple icons.
 - **Wear OS:** add the Wear OS form factor to the same app, upload `wear-release.aab` there, and add round
   watch screenshots.
 - **Source:** link the GitHub repo in the description. The app is GPL-3.0, so the source of every version you
@@ -37,7 +37,7 @@ signed bundles is covered in [Building → Release builds](BUILDING.md#release-b
 `https://github.com/Sree8778/AirPods/blob/main/docs/PRIVACY.md`
 
 ### Data safety
-PodBridge has no account, no analytics, no ads and no servers of its own. Three things still leave the phone:
+EZ Pair has no account, no analytics, no ads and no servers of its own. Three things still leave the phone:
 
 | Data type | Collected? | Why it counts | Answers |
 |---|---|---|---|
@@ -50,13 +50,13 @@ For "Can users request data deletion": there's nothing on a server to delete; us
 forgetting a pair in My AirPods or uninstalling.
 
 ### Health apps declaration
-Required for every app. Tick **Activity and fitness → tracking body vitals (heart rate)**. PodBridge is not
+Required for every app. Tick **Activity and fitness → tracking body vitals (heart rate)**. EZ Pair is not
 a medical app and doesn't diagnose anything; the heart-rate screen says so.
 
 ### Foreground service
 Type `connectedDevice`. Suggested text:
 
-> PodBridge keeps a Bluetooth connection to the user's AirPods open while they're connected, to show battery
+> EZ Pair keeps a Bluetooth connection to the user's AirPods open while they're connected, to show battery
 > levels, apply noise-control changes, pause media when an earbud is removed and answer calls with head
 > gestures. The service starts when the AirPods connect and stops when they disconnect. A notification is
 > shown the whole time.
@@ -78,9 +78,9 @@ notification → AirPods disconnect → notification goes away.
 
 Paste this into the review notes when submitting:
 
-> PodBridge is a companion app for Apple AirPods. Android has no public API for the classic Bluetooth L2CAP
+> EZ Pair is a companion app for Apple AirPods. Android has no public API for the classic Bluetooth L2CAP
 > channel AirPods use for settings (PSM 0x1001): the public BluetoothSocketSettings API added in Android 16
-> rejects classic L2CAP ("invalid socketType - 3", tested on Android 17). So PodBridge opens the channel with
+> rejects classic L2CAP ("invalid socketType - 3", tested on Android 17). So EZ Pair opens the channel with
 > Android's own BluetoothSocket class through the open-source HiddenApiBypass library. It only talks to AirPods the user has paired; it
 > doesn't change system behaviour or other apps. If the channel can't be opened, the app still shows battery
 > levels from Bluetooth broadcasts. Source code: https://github.com/Sree8778/AirPods

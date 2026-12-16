@@ -111,7 +111,7 @@ class PhoneWearListener : WearableListenerService() {
     override fun onMessageReceived(event: MessageEvent) {
         if (event.path != WearSync.COMMAND_PATH) return
         val cmd = String(event.data, Charsets.UTF_8)
-        Log.i("PodBridge", "Watch command: $cmd")
+        Log.i("EZPair", "Watch command: $cmd")
         scope.launch {
             when {
                 cmd == "use_here" -> Switcher.useOnThisPhone(this@PhoneWearListener)

@@ -120,7 +120,7 @@ object PodRepository {
     fun update(block: (PodState) -> PodState) = _state.update(block)
 
     fun log(line: String) {
-        android.util.Log.i("PodBridge", line)
+        android.util.Log.i("EZPair", line)
         _state.update { it.copy(log = (listOf(line) + it.log).take(80)) }
     }
 

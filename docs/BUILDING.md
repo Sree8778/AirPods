@@ -83,8 +83,8 @@ The Wear OS Data Layer only connects apps signed with the same key.
 ## Useful commands
 
 ```
-# Follow PodBridge's log
-adb logcat -s PodBridge
+# Follow EZ Pair's log
+adb logcat -s EZ Pair
 
 # Send a test intent (needs "Allow Other Apps" turned on)
 adb shell am broadcast -a dev.podbridge.action.SET_MODE --es mode anc -p dev.podbridge

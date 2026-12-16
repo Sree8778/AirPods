@@ -1,17 +1,17 @@
-# Competitor review report: problems, how PodBridge solves them, and what to build next
+# Competitor review report: problems, how EZ Pair solves them, and what to build next
 
 _December 2026. Based on public reviews, GitHub issues, forum threads and articles about LibrePods, CAPod,
 MagicPods (Windows), DroidPods, AirBattery, AndroPods, MaterialPods and Assistant Trigger._
 
 **How to read this.** Play Store review text was only partly visible, and many GitHub issues are older and may
 already be fixed, so treat individual complaints as signals, not counts. Each problem below is marked:
-✅ PodBridge already solves it · 🟡 partly · ❌ gap.
+✅ EZ Pair already solves it · 🟡 partly · ❌ gap.
 
 ---
 
-## 1. What users complain about, and where PodBridge stands
+## 1. What users complain about, and where EZ Pair stands
 
-| # | Problem users report | Competitor | PodBridge today |
+| # | Problem users report | Competitor | EZ Pair today |
 |---|---|---|---|
 | 1 | **Needs root / Xposed** for the full experience; advanced features (hearing aid, transparency customisation, multipoint, call controls) still need root | LibrePods | ✅ No root. Tested on Pixel 9 (Android 17) and Galaxy S24 Ultra. 🟡 Not yet tested on OnePlus, Xiaomi, Motorola, older Android |
 | 2 | **Disconnect loops**: ~20 s connect/disconnect after a firmware update, reconnect fails until reboot, drops when also paired to a Mac/iPad | LibrePods (#782, #437, #381, #789), MagicPods (#67) | 🟡 iPad/Mac switching fixed and tested both ways, standby instead of shutting down, re-asks the AirPods when reports stop. ❌ No protection against firmware-specific loops yet |
@@ -19,20 +19,20 @@ already be fixed, so treat individual complaints as signals, not counts. Each pr
 | 4 | **Pop-up paywalled, or paid and not working** | CAPod, AndroPods, MaterialPods | ✅ Free battery pop-up, adapted to every screen size |
 | 5 | **Ear detection missing, slow, experimental or paid** | DroidPods, Assistant Trigger, roundups | ✅ Free, instant (AirPods report it directly), resumes only what it paused, fades volume back |
 | 6 | **AirPods not recognised / "no primary device"** | CAPod, MagicPods (#64) | ✅ Uses the bonded device plus Android's Companion Device Manager. 🟡 No guided troubleshooting when detection fails |
-| 7 | **App resets AirPods settings** (e.g. hearing-aid setup made on an iPhone disappears) | LibrePods review | 🟡 PodBridge never touches hearing-aid data, and restores the heart-rate setting after use. It does turn on "allow Off" when you pick Off. ❌ No rule yet that every changed AirPods setting is shown to the user |
+| 7 | **App resets AirPods settings** (e.g. hearing-aid setup made on an iPhone disappears) | LibrePods review | 🟡 EZ Pair never touches hearing-aid data, and restores the heart-rate setting after use. It does turn on "allow Off" when you pick Off. ❌ No rule yet that every changed AirPods setting is shown to the user |
 | 8 | **Erratic behaviour with car Bluetooth** | LibrePods review | ❌ Not tested. Risk: auto switch or ear detection acting while audio goes to the car |
-| 9 | **Battery drain / vibrating every few seconds** | CAPod | ❌ Not measured. PodBridge runs a foreground service and BLE scanning |
+| 9 | **Battery drain / vibrating every few seconds** | CAPod | ❌ Not measured. EZ Pair runs a foreground service and BLE scanning |
 | 10 | **Calls make music sound bad; good mic needs root** (Android switches to call mode) | LibrePods (#720) | ❌ Same Android limitation applies |
-| 11 | **No Spatial Audio / head tracking** | All apps, all guides | 🟡 PodBridge already reads head tracking (used for head gestures). ❌ No spatial audio |
-| 12 | **No firmware updates on Android** | All | ❌ Not possible on Android; PodBridge doesn't show the firmware version or warn when it's outdated |
+| 11 | **No Spatial Audio / head tracking** | All apps, all guides | 🟡 EZ Pair already reads head tracking (used for head gestures). ❌ No spatial audio |
+| 12 | **No firmware updates on Android** | All | ❌ Not possible on Android; EZ Pair doesn't show the firmware version or warn when it's outdated |
 | 13 | **No automatic switching between devices** | All guides | ✅ Phone ↔ iPad/Mac, automatic and with a button. ❌ Windows needs a driver |
 | 14 | **Windows: unsigned driver (test mode), audio cutting, false prompts with the case closed** | MagicPods | ❌ No Windows app yet (Phase 1 planned) |
 | 15 | **Heart rate locked to Apple devices** | All (until LibrePods' experimental work) | ✅ Built (experimental), phone and watch. Waiting for a live test on AirPods Pro 3 |
-| 16 | **One-person projects; slow replies; LibrePods paused development until May 2026** | LibrePods, CAPod | 🟡 Same risk for PodBridge. ❌ No in-app bug report or issue templates |
+| 16 | **One-person projects; slow replies; LibrePods paused development until May 2026** | LibrePods, CAPod | 🟡 Same risk for EZ Pair. ❌ No in-app bug report or issue templates |
 | 17 | **Unclear model support** | All | ✅ Screens adapt per model (AirPods 2/3/4, 4 ANC, Pro, Pro 2/3, Max). ❌ No Beats support |
 | 18 | **May break with AirPods firmware updates** (reverse-engineered) | All | ❌ No way to ship a quick fix without a full release; no diagnostics export |
 
-### What PodBridge has that no competitor combines
+### What EZ Pair has that no competitor combines
 Free and root-free; Find My with map history and left-behind alerts; Wear OS app with tile, complication and
 heart rate; automations and Tasker; battery health; multiple pairs with separate settings; iPad/Mac switching;
 an Apple-style design that adapts to every screen, foldable and text size.
@@ -62,7 +62,7 @@ Priority = how many users hit it × how bad it is, divided by effort.
 - *Effort:* 1–2 weeks elapsed, little code.
 
 **C. Trust and transparency** (problems 7, 16, 18)
-- *Settings changes are visible:* whenever PodBridge changes a stored AirPods setting (allow Off, heart-rate
+- *Settings changes are visible:* whenever EZ Pair changes a stored AirPods setting (allow Off, heart-rate
   monitoring), say so once, and restore it when it was only needed temporarily.
 - *In-app bug report:* one button that shares the diagnostics log with addresses and serial numbers masked,
   plus the phone model, Android version and AirPods firmware. Add GitHub issue templates.
@@ -101,13 +101,13 @@ Priority = how many users hit it × how bad it is, divided by effort.
 **H. Better calls** (problem 10)
 - Android forces call mode (lower quality) whenever an app uses the Bluetooth mic. LibrePods found a
   high-quality mic path over the control channel that works inside its own app only; system-wide needs root.
-- Plan: research only. A possible use is a "voice memo" or "call recording" inside PodBridge. Not worth it
+- Plan: research only. A possible use is a "voice memo" or "call recording" inside EZ Pair. Not worth it
   for launch.
 
 **I. Spatial audio** (problem 11)
 - Android 13+ has a system spatializer with head tracking, but it gets head movement from a Bluetooth sensor
   the headphones must expose themselves; AirPods don't, and apps can't plug in their own sensor without root.
-- PodBridge already receives AirPods head tracking. Possible: head-tracked spatial audio for audio PodBridge
+- EZ Pair already receives AirPods head tracking. Possible: head-tracked spatial audio for audio EZ Pair
   plays itself, or a demo. System-wide: not feasible without root.
 - Plan: a one-week research spike before committing.
 

@@ -528,7 +528,7 @@ fun Pods3D(
 
 /**
  * A colour for the 3D picture: [tint] for the main body (AirPods Max ear cups), [soft] for the fabric
- * (cushions and canopy). Values are PodBridge's own approximations, in linear RGB.
+ * (cushions and canopy). Values are EZ Pair's own approximations, in linear RGB.
  */
 class PodColor(val name: String, val tint: FloatArray, val soft: FloatArray) {
     companion object {

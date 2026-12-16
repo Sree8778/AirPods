@@ -231,7 +231,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Companion pairing: lets Android wake PodBridge whenever the AirPods connect, even in the background. */
+    /** Companion pairing: lets Android wake EZ Pair whenever the AirPods connect, even in the background. */
     private fun setupCompanion() {
         val cdm = getSystemService(CompanionDeviceManager::class.java)
         val address = PodRepository.state.value.deviceAddress

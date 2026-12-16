@@ -1,7 +1,7 @@
 # Wear OS app
 
-The PodBridge watch app shows your AirPods' battery and noise mode and lets you change the mode from your wrist.
-It gets everything from PodBridge on your phone, so the watch never connects to the AirPods itself.
+The EZ Pair watch app shows your AirPods' battery and noise mode and lets you change the mode from your wrist.
+It gets everything from EZ Pair on your phone, so the watch never connects to the AirPods itself.
 
 Tested on a **Samsung Galaxy Watch 7**. It works on any watch with Wear OS 3 or newer that's paired with
 the same phone.
@@ -15,8 +15,8 @@ the same phone.
 
 ## Adding the tile and complication
 
-- **Tile:** touch and hold the watch face, or swipe left to the end of your tiles. Tap **+ Add tile** and choose **PodBridge**.
-- **Complication:** touch and hold the watch face, then **Customize**. Pick a complication slot and choose **PodBridge**.
+- **Tile:** touch and hold the watch face, or swipe left to the end of your tiles. Tap **+ Add tile** and choose **EZ Pair**.
+- **Complication:** touch and hold the watch face, then **Customize**. Pick a complication slot and choose **EZ Pair**.
 
 ## Installing
 

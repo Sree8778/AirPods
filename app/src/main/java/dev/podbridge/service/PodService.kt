@@ -730,9 +730,9 @@ class PodService : Service() {
             val device = dev.podbridge.bt.AirPodsDetector.connectedAirPods(context) ?: return
             try {
                 start(context, device.address)
-                android.util.Log.i("PodBridge", "Service started ($reason)")
+                android.util.Log.i("EZPair", "Service started ($reason)")
             } catch (e: Exception) {
-                android.util.Log.w("PodBridge", "Could not start service ($reason)", e)
+                android.util.Log.w("EZPair", "Could not start service ($reason)", e)
             }
         }
 

@@ -1,6 +1,6 @@
 # User guide
 
-This guide walks through setting up PodBridge and using each feature.
+This guide walks through setting up EZ Pair and using each feature.
 
 - [First-time setup](#first-time-setup)
 - [Home screen](#home-screen)
@@ -25,15 +25,15 @@ Also see [Device switching](DEVICE_SWITCHING.md), [Automations and Tasker](AUTOM
 
 1. **Pair the AirPods with your phone** in Android's Bluetooth settings. To pair, open the case, then hold
    the button on the back (or tap the front of the case on AirPods Pro 3) until the light flashes white.
-2. **Open PodBridge** and follow the welcome screens. PodBridge asks for each permission when a feature needs it:
+2. **Open EZ Pair** and follow the welcome screens. EZ Pair asks for each permission when a feature needs it:
    - **Nearby devices**: to talk to the AirPods. Required.
    - **Notifications**: for the status notification and alerts.
    - **Location**: optional. It's needed for Find My's "last seen" map and left-behind alerts.
-     PodBridge only uses location while you're using the app; it never asks for "Allow all the time".
+     EZ Pair only uses location while you're using the app; it never asks for "Allow all the time".
      If the AirPods disconnect while the app is closed, the map keeps the last place it saw them.
    - **Display over other apps**: optional. It's needed for the battery pop-up.
 3. **Turn on Automatic Start** on the home screen. Android then shows a dialog that links your AirPods to
-   PodBridge. With it on, PodBridge starts in the background whenever the AirPods connect, even after
+   EZ Pair. With it on, EZ Pair starts in the background whenever the AirPods connect, even after
    a reboot or an app update.
 
 ## Home screen
@@ -46,7 +46,7 @@ The **Devices** section lets you move the AirPods to this phone. See [Device swi
 
 ## Which controls you see
 
-PodBridge shows only the controls your AirPods have. For example, AirPods 2, 3 and 4 without noise
+EZ Pair shows only the controls your AirPods have. For example, AirPods 2, 3 and 4 without noise
 cancellation don't show noise control, Conversation Awareness or press-and-hold options; the first AirPods
 Pro don't show Adaptive; AirPods Max show one battery. Until the AirPods report their model (usually within
 a second or two of connecting), everything is shown.
@@ -56,10 +56,10 @@ a second or two of connecting), everything is shown.
 - **Off, Transparency, Adaptive, Noise Cancellation**: tap one to switch. When Adaptive is selected, a slider
   sets how much it leans towards letting sound in or blocking it.
 - **Conversation Awareness**: when you start speaking, the AirPods lower media volume and turn down background
-  noise. PodBridge restores your volume when you stop, or when you take an AirPod out.
+  noise. EZ Pair restores your volume when you stop, or when you take an AirPod out.
 - **Personalised Volume**: the AirPods adjust media volume to your surroundings.
 - **Off** only works when the AirPods allow it. Many pairs ship with Off disabled (on an iPhone it's under
-  Accessibility); PodBridge turns it on for you the first time you choose Off.
+  Accessibility); EZ Pair turns it on for you the first time you choose Off.
 
 ## Heart rate (AirPods Pro 3)
 
@@ -77,13 +77,13 @@ fitness use, not medical purposes.
 With **Automatic Ear Detection** on:
 - Taking an AirPod out **pauses** what's playing.
 - Putting it back in **resumes** playback. The volume starts a little lower and fades back up to where it was.
-- Playback only resumes if PodBridge paused it, so music you paused yourself stays paused.
+- Playback only resumes if EZ Pair paused it, so music you paused yourself stays paused.
 
 ## Battery
 
 - Exact levels for the left AirPod, the right AirPod and the case, with a charging indicator.
 - **Battery Pop-up**: an iPhone-style card appears once when the AirPods connect.
-- **Widget**: add the PodBridge battery widget to your home screen.
+- **Widget**: add the EZ Pair battery widget to your home screen.
 
 ## Equalizer and hearing test
 
@@ -93,7 +93,7 @@ Open **Equalizer** from the home screen.
   Electronic, Hip-Hop, Rock, Jazz, Classical and Late Night.
 - **Custom**: drag the 10 bands to build your own curve.
 - **Personal EQ**: take the **hearing test**. You'll hear tones at different pitches in each ear and tap
-  **I Hear It** or **I Don't Hear It**. PodBridge then builds an EQ tuned to each ear.
+  **I Hear It** or **I Don't Hear It**. EZ Pair then builds an EQ tuned to each ear.
 
 The EQ applies to apps that tell Android when they start playing audio, which most music and video apps
 do (for example YouTube Music and Spotify). Each pair of AirPods keeps its own EQ.
@@ -121,11 +121,11 @@ tells you when it recognises a gesture.
 A gesture needs a clear **down-up-down** (nod) or **left-right-left** (shake). A single glance down
 or looking around doesn't count, so normal movement won't answer a call.
 
-PodBridge needs the **Phone** permission to answer and decline calls.
+EZ Pair needs the **Phone** permission to answer and decline calls.
 
 ## Find My
 
-PodBridge can't use Apple's Find My network directly. Only Apple devices can do that. It gives you
+EZ Pair can't use Apple's Find My network directly. Only Apple devices can do that. It gives you
 the next best things:
 
 - **Last seen map**: where the AirPods were when they last disconnected from your phone, with the time.
@@ -137,7 +137,7 @@ the next best things:
   when you walk away and leave them behind. Putting both AirPods in the case doesn't count. To skip alerts at places
   like home or work, add them under **Notify Me, Except At**.
 - **Find My on iCloud** and **Activate Lost Mode**: these open Apple's iCloud website, where you sign in with your
-  Apple ID. PodBridge never sees your Apple ID or password.
+  Apple ID. EZ Pair never sees your Apple ID or password.
 
 ## Battery health
 
@@ -151,10 +151,10 @@ It needs several days of normal use before it shows an estimate. Until then it s
 
 ## Multiple pairs of AirPods
 
-PodBridge works with every pair of AirPods paired with your phone. Each pair keeps its own EQ, battery
+EZ Pair works with every pair of AirPods paired with your phone. Each pair keeps its own EQ, battery
 history, battery health, last seen location and automations.
 
-**My AirPods** lists your pairs. **Forget a Pair** removes a pair's settings and history from PodBridge. It stays
+**My AirPods** lists your pairs. **Forget a Pair** removes a pair's settings and history from EZ Pair. It stays
 paired with your phone.
 
 ## Quick Settings tiles, notification and widget

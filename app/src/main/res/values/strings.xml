@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">PodBridge</string>
+    <string name="app_name">EZ Pair</string>
     <string name="tile_label">Noise mode</string>
     <string name="connect_tile_label">AirPods here</string>
     <string name="widget_description">AirPods battery</string>

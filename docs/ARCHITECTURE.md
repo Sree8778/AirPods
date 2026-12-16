@@ -1,6 +1,6 @@
 # Architecture
 
-PodBridge is a single-activity Jetpack Compose app with one long-running foreground service. There's also a
+EZ Pair is a single-activity Jetpack Compose app with one long-running foreground service. There's also a
 separate Wear OS module. Everything is in Kotlin, and the package is `dev.podbridge`.
 
 ```

@@ -203,7 +203,7 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
         Section(
             footer = if (prefs.batteryPopup && !actions.hasOverlayPermission())
                 "Battery pop-up needs permission to display over other apps. Tap the switch again to grant it."
-            else "Automatic Start lets PodBridge connect to your AirPods in the background as soon as you put them in.",
+            else "Automatic Start lets EZ Pair connect to your AirPods in the background as soon as you put them in.",
         ) {
             ToggleRow(
                 "Automatic Ear Detection", prefs.autoPause, icon = Icons.Default.Sensors, iconColor = p.accent,
@@ -247,7 +247,7 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
             s.info.serialNumber?.let { Divider(); ListRow("Serial Number", value = it) }
         }
 
-        Section(footer = "PodBridge is free software (GPL-3.0). It isn't affiliated with or endorsed by Apple.") {
+        Section(footer = "EZ Pair is free software (GPL-3.0). It isn't affiliated with or endorsed by Apple.") {
             ListRow("Diagnostics", icon = Icons.Default.Terminal, iconColor = p.gray, chevron = true, onClick = { navigate(Route.DEBUG) })
             Divider(62.dp)
             ListRow("Privacy Policy", icon = Icons.Default.PrivacyTip, iconColor = p.gray, chevron = true,

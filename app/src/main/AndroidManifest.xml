@@ -102,7 +102,7 @@
                 android:resource="@xml/battery_widget_info" />
         </receiver>
 
-        <!-- Commands from the PodBridge watch app (Wear OS Data Layer; only from paired watches running our app) -->
+        <!-- Commands from the EZ Pair watch app (Wear OS Data Layer; only from paired watches running our app) -->
         <service
             android:name=".wear.PhoneWearListener"
             android:exported="true">

@@ -1,6 +1,6 @@
 # Privacy
 
-PodBridge has **no account, no analytics, no ads and no servers**. Everything it learns about your AirPods stays
+EZ Pair has **no account, no analytics, no ads and no servers**. Everything it learns about your AirPods stays
 on your phone, and on your watch if you install the watch app.
 
 ## What stays on your phone
@@ -13,17 +13,17 @@ on your phone, and on your watch if you install the watch app.
 | Trusted places | Places where left-behind alerts are skipped | App storage |
 
 **My AirPods → Forget a Pair** deletes a pair's settings and history. **Battery Health → Reset History** clears
-the battery history. Uninstalling PodBridge deletes everything.
+the battery history. Uninstalling EZ Pair deletes everything.
 
 ## Network use
 
-PodBridge only goes online for three things:
+EZ Pair only goes online for three things:
 - **Map tiles** for the Find My map, downloaded from **OpenStreetMap**. Only the map area is requested. Your
   saved locations aren't sent.
-- **Street addresses** for last seen locations. PodBridge uses Android's built-in geocoder, which may send
+- **Street addresses** for last seen locations. EZ Pair uses Android's built-in geocoder, which may send
   the coordinates to your phone's geocoding provider (usually Google) to look up the address.
 - **Apple's iCloud website**, opened in your browser when you tap **Find My on iCloud** or **Activate Lost Mode**.
-  You sign in with Apple directly, and PodBridge never sees your Apple ID or password.
+  You sign in with Apple directly, and EZ Pair never sees your Apple ID or password.
 
 ## Permissions
 
@@ -31,7 +31,7 @@ PodBridge only goes online for three things:
 |---|---|
 | Nearby devices (Bluetooth connect and scan) | Talking to the AirPods and reading their Bluetooth adverts |
 | Notifications | The status notification, alerts and the left-behind alert |
-| Location (precise, only while the app is in use) | The last seen location and left-behind alerts. Optional. PodBridge never asks for background location. |
+| Location (precise, only while the app is in use) | The last seen location and left-behind alerts. Optional. EZ Pair never asks for background location. |
 | Display over other apps | The battery pop-up. Optional. |
 | Phone (read state, answer calls) | Noticing incoming calls, and answering or declining them with head gestures |
 | Run in the background (foreground service, companion device) | Keeping the connection alive and starting when the AirPods connect |

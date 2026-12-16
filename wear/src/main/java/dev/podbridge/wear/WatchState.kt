@@ -82,7 +82,7 @@ object WatchStore {
     }
 }
 
-/** Sends a command to PodBridge on the phone. */
+/** Sends a command to EZ Pair on the phone. */
 object PhoneLink {
     const val COMMAND_PATH = "/podbridge/cmd"
 

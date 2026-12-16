@@ -1,8 +1,8 @@
-# PodBridge
+# EZ Pair
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-**AirPods features on Android.** PodBridge is an independent, open-source Android app that talks to
+**AirPods features on Android.** EZ Pair is an independent, open-source Android app that talks to
 AirPods directly. It brings back the controls Android normally hides: noise modes, Conversation
 Awareness, ear detection, exact battery levels, device switching and more. It needs no root on supported
 phones, and it has a design inspired by Apple's.
@@ -37,7 +37,7 @@ On those phones only the battery level from Bluetooth adverts works.
 - **Equalizer** with 10 bands, 14 presets, a custom curve and a **hearing test** that builds a personal EQ. The EQ is saved separately for each pair of AirPods
 
 **Find My**
-- Opens Apple's iCloud Find My website (you sign in with Apple directly; PodBridge never sees your Apple ID)
+- Opens Apple's iCloud Find My website (you sign in with Apple directly; EZ Pair never sees your Apple ID)
 - Shows on a map where the AirPods were when they last disconnected
 - **Play Sound**, and a **Find Nearby** "warmer / colder" radar based on Bluetooth signal strength
 - **Left-behind alerts**, which skip places you trust such as home
@@ -56,7 +56,7 @@ On those phones only the battery level from Bluetooth adverts works.
 - **Multiple pairs**: each pair of AirPods keeps its own settings, EQ and history
 - **Every model**: screens adapt to the connected AirPods, so AirPods 2, 3 and 4 without noise cancellation, AirPods 4 with ANC, AirPods Pro and AirPods Max only show controls they support
 - **Wear OS app** with a tile and a watch-face complication: battery, noise mode and heart rate on your wrist
-- **Automatic Start** through Android's Companion Device Manager, so PodBridge connects in the background as soon as the AirPods do
+- **Automatic Start** through Android's Companion Device Manager, so EZ Pair connects in the background as soon as the AirPods do
 
 ## Documentation
 
@@ -69,18 +69,18 @@ On those phones only the battery level from Bluetooth adverts works.
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Common problems and how to fix them |
 | [Privacy](docs/PRIVACY.md) | What each permission is for, and what data stays on your phone |
 | [Architecture](docs/ARCHITECTURE.md) | How the code is organised |
-| [Protocol notes](docs/PROTOCOL.md) | The AirPods protocol messages PodBridge uses |
+| [Protocol notes](docs/PROTOCOL.md) | The AirPods protocol messages EZ Pair uses |
 | [Building](docs/BUILDING.md) | Building from source and installing with adb |
 | [Publishing on Google Play](docs/PLAY_STORE.md) | Release builds, Play Console forms and the reviewer note |
 
 ## How it works, in short
 
 - **Bluetooth LE adverts:** AirPods broadcast "proximity pairing" adverts with approximate battery and status. Any phone can read these.
-- **Control channel:** settings use Apple's AAP protocol over a classic Bluetooth L2CAP channel (PSM `0x1001`). PodBridge opens it through `BluetoothSocket`'s hidden constructor. Android 16 QPR3 fixed the stack bug that used to block this channel.
+- **Control channel:** settings use Apple's AAP protocol over a classic Bluetooth L2CAP channel (PSM `0x1001`). EZ Pair opens it through `BluetoothSocket`'s hidden constructor. Android 16 QPR3 fixed the stack bug that used to block this channel.
 - **Equalizer:** the EQ uses Android's `DynamicsProcessing` audio effect on the sessions that music apps open.
-- **Background start:** Companion Device Manager presence events start PodBridge in the background.
+- **Background start:** Companion Device Manager presence events start EZ Pair in the background.
 
-What PodBridge knows about the protocol comes from public community reverse-engineering, mainly
+What EZ Pair knows about the protocol comes from public community reverse-engineering, mainly
 [tyalie/AAP-Protocol-Definition](https://github.com/tyalie/AAP-Protocol-Definition) and the
 [LibrePods](https://github.com/kavishdevar/librepods) docs. The code here is an independent implementation.
 
@@ -95,7 +95,7 @@ See [Building](docs/BUILDING.md) for how to install on a phone and watch.
 
 ## License
 
-PodBridge is free software, licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
+EZ Pair is free software, licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
 
 You may use, study, change and share it. If you distribute a modified version, or an app built on this code,
 you must make its source code available under the same license.
@@ -121,7 +121,7 @@ Third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md]
 
 ## Disclaimer
 
-PodBridge is an independent project. It is not affiliated with, endorsed by or sponsored by Apple Inc.
+EZ Pair is an independent project. It is not affiliated with, endorsed by or sponsored by Apple Inc.
 AirPods, AirPods Pro, iPhone, iPad, Mac, iCloud and Find My are trademarks of Apple Inc., registered in the
-U.S. and other countries. PodBridge uses no Apple code, artwork or firmware: its AirPods visuals are drawn by
+U.S. and other countries. EZ Pair uses no Apple code, artwork or firmware: its AirPods visuals are drawn by
 the app itself. Use it at your own risk.

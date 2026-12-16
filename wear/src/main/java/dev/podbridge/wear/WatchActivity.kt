@@ -152,7 +152,7 @@ private fun WatchScreen(onHeartRate: () -> Unit) {
                     Icon(painterResource(R.drawable.ic_earbuds), null, tint = WatchPalette.gray, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        if (s.time == 0L) "Open PodBridge on your phone" else "AirPods not connected",
+                        if (s.time == 0L) "Open EZ Pair on your phone" else "AirPods not connected",
                         style = MaterialTheme.typography.caption1, color = WatchPalette.gray, textAlign = TextAlign.Center,
                     )
                 }

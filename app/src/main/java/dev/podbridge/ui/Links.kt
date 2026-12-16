@@ -5,7 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 
-/** PodBridge's public pages: privacy policy, source code and licences. */
+/** EZ Pair's public pages: privacy policy, source code and licences. */
 object Links {
     private const val REPO = "https://github.com/Sree8778/AirPods"
     const val PRIVACY = "$REPO/blob/main/docs/PRIVACY.md"

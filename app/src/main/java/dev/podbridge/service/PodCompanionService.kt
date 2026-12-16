@@ -8,7 +8,7 @@ import android.util.Log
 
 /**
  * Android binds this when an associated AirPods device comes into range / connects. Being a
- * companion app also exempts PodBridge from background-start limits, so the service starts reliably.
+ * companion app also exempts EZ Pair from background-start limits, so the service starts reliably.
  */
 class PodCompanionService : CompanionDeviceService() {
 
