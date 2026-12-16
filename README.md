@@ -48,6 +48,33 @@ in an open-source app that talks to your AirPods directly.
 
 ---
 
+### On your wrist
+
+<table>
+<tr>
+<td align="center" valign="top" width="25%">
+<img src="docs/media/watch-app.png" width="170" alt="EZ Pair watch app showing battery rings for each AirPod and the case" /><br/>
+<sub><b>Battery at a glance.</b> Rings for each AirPod and the case, with charging shown in green.</sub>
+</td>
+<td align="center" valign="top" width="25%">
+<img src="docs/media/watch-noise.gif" width="170" alt="Switching noise modes on the watch" /><br/>
+<sub><b>Noise control from your wrist.</b> The AirPods switch as soon as you tap.</sub>
+</td>
+<td align="center" valign="top" width="25%">
+<img src="docs/media/watch-controls.png" width="170" alt="Watch app buttons for noise control, heart rate and moving audio to the phone" /><br/>
+<sub><b>Heart rate and more.</b> Live BPM from AirPods Pro 3, and one tap to move audio to your phone.</sub>
+</td>
+<td align="center" valign="top" width="25%">
+<img src="docs/media/watch-tile.png" width="170" alt="EZ Pair watch tile with battery levels and noise mode buttons" /><br/>
+<sub><b>A tile, one swipe away.</b> Battery and noise modes without opening the app.</sub>
+</td>
+</tr>
+</table>
+
+<sub>Screenshots from a Galaxy Watch 7. The watch app works on any watch running Wear OS 3 or newer.</sub>
+
+---
+
 ## Why EZ Pair?
 
 On Android, AirPods work as plain Bluetooth headphones. Everything that makes them AirPods is hidden: you can't
