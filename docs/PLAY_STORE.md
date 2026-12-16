@@ -25,6 +25,8 @@ signed bundles is covered in [Building → Release builds](BUILDING.md#release-b
 - **Short description:** can say "for AirPods", for example "Battery, noise control and more for AirPods on Android."
 - **First line of the full description:** "EZ Pair is an independent app. It is not affiliated with, endorsed
   by or sponsored by Apple Inc. AirPods is a trademark of Apple Inc."
+- **App icon:** upload [play/icon-512.png](play/icon-512.png) (512 × 512, the white "ez" mark on black). It's
+  original artwork, and Play rounds the corners itself.
 - **Screenshots:** use EZ Pair's own screens. No Apple product photos, Apple marketing images or Apple icons.
 - **Wear OS:** add the Wear OS form factor to the same app, upload `wear-release.aab` there, and add round
   watch screenshots.

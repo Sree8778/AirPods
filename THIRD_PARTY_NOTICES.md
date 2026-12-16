@@ -48,3 +48,8 @@ AirPods, AirPods Pro, AirPods Max, iPhone, iPad, Mac, iCloud and Find My are tra
 Pixel and Google Play are trademarks of Google LLC. Galaxy is a trademark of Samsung Electronics Co., Ltd.
 They're used only to say which products EZ Pair works with. EZ Pair isn't affiliated with or endorsed by
 any of these companies.
+
+## App icon
+
+The EZ Pair "ez" logo is original artwork made for this project and is covered by the project's GPL-3.0
+licence. It uses no Apple artwork or product shapes.

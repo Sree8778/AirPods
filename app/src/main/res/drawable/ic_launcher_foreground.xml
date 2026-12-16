@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EZ Pair logo: original artwork (see THIRD_PARTY_NOTICES.md). Kept inside the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- "ez": the e's tail runs into the base of the z, so the two letters are one linked pair. -->
+    <group android:scaleX="0.8" android:scaleY="0.8" android:pivotX="54" android:pivotY="54">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="9" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:pathData="M26,55 H50 C50,46 44,40 37.5,40 C30,40 25,47 25,55 C25,63 31,69 39,69 H83" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="9" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:pathData="M61,40 H82 L61,69" />
+    </group>
+</vector>

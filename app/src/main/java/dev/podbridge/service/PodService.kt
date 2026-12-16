@@ -404,7 +404,7 @@ class PodService : Service() {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         val builder = NotificationCompat.Builder(this, PodBridgeApp.CHANNEL_STATUS)
-            .setSmallIcon(R.drawable.ic_tile)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(s.deviceName ?: "AirPods")
             .setContentText(batteryLine(s) + (s.listeningMode?.let { " · ${it.label}" } ?: ""))
             .setContentIntent(open)
@@ -468,7 +468,7 @@ class PodService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = NotificationCompat.Builder(this, PodBridgeApp.CHANNEL_SWITCH)
-            .setSmallIcon(R.drawable.ic_tile)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("${PodRepository.state.value.deviceName ?: "AirPods"} moved to $label")
             .setContentText("Tap Move Back to use them on this phone again.")
             .addAction(0, "Move Back", moveBack)
@@ -597,7 +597,7 @@ class PodService : Service() {
         )
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, PodBridgeApp.CHANNEL_STATUS)
-            .setSmallIcon(R.drawable.ic_tile)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(if (moved) "$name are on another device" else "$name disconnected")
             .setContentText(
                 if (moved) "Play something here and they'll switch back automatically."
@@ -662,7 +662,7 @@ class PodService : Service() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(this, PodBridgeApp.CHANNEL_SWITCH)
-            .setSmallIcon(R.drawable.ic_tile)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("${PodRepository.state.value.deviceName ?: "AirPods"} connected without audio")
             .setContentText("Sound is playing from the phone. Tap to fix in Bluetooth settings.")
             .setContentIntent(fix)

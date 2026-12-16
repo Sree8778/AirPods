@@ -63,7 +63,7 @@ object LastSeenRecorder {
         )
         val where = address?.let { "near $it" } ?: if (location != null) "at their last known location" else "(location unavailable)"
         val n = NotificationCompat.Builder(context, PodBridgeApp.CHANNEL_ALERTS)
-            .setSmallIcon(R.drawable.ic_tile)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("$deviceName left behind")
             .setContentText("Your AirPods were last seen $where.")
             .setStyle(NotificationCompat.BigTextStyle().bigText("Your AirPods were last seen $where. Tap to see them on the map."))

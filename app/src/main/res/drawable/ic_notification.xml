@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: the EZ Pair "ez" mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="1.45" android:scaleY="1.45" android:pivotX="54" android:pivotY="54">
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:pathData="M26,55 H50 C50,46 44,40 37.5,40 C30,40 25,47 25,55 C25,63 31,69 39,69 H83" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:pathData="M61,40 H82 L61,69" />
+    </group>
+</vector>
