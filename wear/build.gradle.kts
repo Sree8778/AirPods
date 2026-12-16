@@ -38,6 +38,7 @@ dependencies {
     implementation("androidx.wear.protolayout:protolayout:1.2.1")
     implementation("androidx.wear.protolayout:protolayout-material:1.2.1")
     implementation("com.google.guava:guava:33.3.1-android")
+    debugImplementation("androidx.wear.tiles:tiles-renderer:1.4.1")   // debug-only tile preview screen
 
     // Watch-face complication
     implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.2.1")
@@ -47,4 +48,6 @@ dependencies {
     implementation("androidx.wear.compose:compose-material:1.4.1")
     implementation("androidx.wear.compose:compose-foundation:1.4.1")
     implementation("androidx.core:core-ktx:1.16.0")
+
+    testImplementation("junit:junit:4.13.2")
 }

@@ -66,7 +66,7 @@ data class PodState(
     fun value(id: Int): Int? = controls[id]?.first
 
     val modelName: String
-        get() = ModelNames.fromModelNumber(info.modelNumber) ?: bleModelName
+        get() = exactModel
             ?: deviceName?.takeIf { it.contains("Pro", true) }?.let { "AirPods Pro" } ?: "AirPods"
 }
 
@@ -90,6 +90,12 @@ object ModelNames {
         "A2698" to AirPodsModel.AIRPODS_PRO_2, "A2699" to AirPodsModel.AIRPODS_PRO_2, "A2931" to AirPodsModel.AIRPODS_PRO_2,
         "A3047" to AirPodsModel.AIRPODS_PRO_2_USBC, "A3048" to AirPodsModel.AIRPODS_PRO_2_USBC, "A3049" to AirPodsModel.AIRPODS_PRO_2_USBC,
         "A2083" to AirPodsModel.AIRPODS_PRO, "A2084" to AirPodsModel.AIRPODS_PRO,
+        "A1523" to AirPodsModel.AIRPODS_1, "A1722" to AirPodsModel.AIRPODS_1,
+        "A2031" to AirPodsModel.AIRPODS_2, "A2032" to AirPodsModel.AIRPODS_2,
+        "A2564" to AirPodsModel.AIRPODS_3, "A2565" to AirPodsModel.AIRPODS_3,
+        "A3050" to AirPodsModel.AIRPODS_4, "A3053" to AirPodsModel.AIRPODS_4, "A3054" to AirPodsModel.AIRPODS_4,
+        "A3055" to AirPodsModel.AIRPODS_4_ANC, "A3056" to AirPodsModel.AIRPODS_4_ANC, "A3057" to AirPodsModel.AIRPODS_4_ANC,
+        "A2096" to AirPodsModel.AIRPODS_MAX, "A3184" to AirPodsModel.AIRPODS_MAX_USBC,
     )
     /** AirPods with a heart-rate sensor (AirPods Pro 3). */
     fun hasHeartRate(n: String?): Boolean = n?.trim() in setOf("A3063", "A3064", "A3065")

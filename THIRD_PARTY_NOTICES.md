@@ -9,6 +9,7 @@ each under its own license.
 |---|---|
 | AndroidX: Activity, Browser, Compose (UI, Material 3, Material Icons), Core, Glance, Lifecycle, SavedState, Wear Compose, Wear Tiles, ProtoLayout, Watch Face Complications | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | Kotlin standard library and kotlinx.coroutines (including `kotlinx-coroutines-play-services`) | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| [Material Design icons](https://github.com/google/material-design-icons) (Google), copied as vector drawables into the watch app | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | Guava | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | [osmdroid](https://github.com/osmdroid/osmdroid) | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (LSPosed) | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |

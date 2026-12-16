@@ -574,11 +574,18 @@ fun rememberPodLook(): PodLook {
     val state by PodRepository.state.collectAsState()
     val profiles by Profiles.list.collectAsState()
     val current by Profiles.current.collectAsState()
-    val known = Pods3DScene.styleFor(state.exactModel)
+    val profile = profiles.firstOrNull { it.address == current }
+    val connectedHere = state.deviceAddress != null && state.deviceAddress == current
+    // Each pair shows its own model: the one picked by hand, then what the AirPods reported, then what
+    // this pair was last time. Only with no pair at all fall back to the last model seen.
+    val known = Pods3DScene.styleFor(profile?.userModel)
+        ?: Pods3DScene.styleFor(state.exactModel.takeIf { connectedHere })
+        ?: Pods3DScene.styleFor(profile?.modelName)
+        ?: Pods3DScene.styleFor(state.modelName.takeIf { connectedHere })
     LaunchedEffect(known) { if (known != null) prefs.edit().putFloat("pod_style", known).apply() }
     val style = known ?: prefs.getFloat("pod_style", Pods3DScene.STYLE_PRO)
-    val colorIndex = profiles.firstOrNull { it.address == current }?.color
+    val colorIndex = profile?.color
     val color = colorIndex?.let { PodColor.ALL.getOrNull(it) }
-        ?: if (style == Pods3DScene.STYLE_MAX && "usb-c" in (state.exactModel ?: "").lowercase()) PodColor.ALL[5] else PodColor.ALL[0]
+        ?: if (style == Pods3DScene.STYLE_MAX && "usb-c" in (profile?.userModel ?: profile?.modelName ?: state.exactModel ?: "").lowercase()) PodColor.ALL[5] else PodColor.ALL[0]
     return PodLook(style, color)
 }

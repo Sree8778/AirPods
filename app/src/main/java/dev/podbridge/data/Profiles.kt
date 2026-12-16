@@ -19,6 +19,8 @@ data class PairProfile(
     val bleModelId: Int? = null,
     /** Colour picked for the 3D picture (AirPods Max come in several); index into PodColors, or null. */
     val color: Int? = null,
+    /** Model picked by hand in My AirPods (for when detection fails); wins over the detected one. */
+    val userModel: String? = null,
 )
 
 /**
@@ -55,6 +57,7 @@ object Profiles {
                     lastCase = o.optInt("c", -1).takeIf { it >= 0 },
                     bleModelId = o.optInt("ble", -1).takeIf { it >= 0 },
                     color = o.optInt("color", -1).takeIf { it >= 0 },
+                    userModel = o.optString("um").ifBlank { null },
                 )
             }
         } catch (_: Exception) { emptyList() }
@@ -77,7 +80,8 @@ object Profiles {
         val p = _list.value.firstOrNull { it.address == address } ?: return
         val next = p.copy(
             name = s.deviceName ?: p.name,
-            modelName = s.modelName,
+            // Keep a model we learned before rather than dropping back to a generic "AirPods".
+            modelName = s.exactModel ?: p.modelName ?: s.modelName,
             lastLeft = s.left.level ?: p.lastLeft, lastRight = s.right.level ?: p.lastRight, lastCase = s.case.level ?: p.lastCase,
             lastConnected = System.currentTimeMillis(),
         )
@@ -107,6 +111,14 @@ object Profiles {
         if (p.bleModelId != id) upsert(context, p.copy(bleModelId = id))
     }
 
+    /** Model picked for this pair in My AirPods; null goes back to automatic detection. */
+    fun userModelFor(address: String?): String? = address?.let { a -> _list.value.firstOrNull { it.address == a }?.userModel }
+
+    fun setUserModel(context: Context, address: String, model: String?) {
+        val p = _list.value.firstOrNull { it.address == address } ?: return
+        if (p.userModel != model) upsert(context, p.copy(userModel = model, modelName = model ?: p.modelName))
+    }
+
     fun setColor(context: Context, address: String, color: Int?) {
         val p = _list.value.firstOrNull { it.address == address } ?: return
         if (p.color != color) upsert(context, p.copy(color = color))
@@ -121,7 +133,7 @@ object Profiles {
         val arr = JSONArray()
         _list.value.forEach { p ->
             arr.put(JSONObject().put("address", p.address).put("name", p.name).put("model", p.modelName ?: "")
-                .put("last", p.lastConnected).put("l", p.lastLeft ?: -1).put("r", p.lastRight ?: -1).put("c", p.lastCase ?: -1).put("ble", p.bleModelId ?: -1).put("color", p.color ?: -1))
+                .put("last", p.lastConnected).put("l", p.lastLeft ?: -1).put("r", p.lastRight ?: -1).put("c", p.lastCase ?: -1).put("ble", p.bleModelId ?: -1).put("color", p.color ?: -1).put("um", p.userModel ?: ""))
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("list", arr.toString()).apply()
     }

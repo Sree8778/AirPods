@@ -219,8 +219,15 @@ class MainActivity : ComponentActivity() {
         companionActive = try {
             getSystemService(CompanionDeviceManager::class.java).myAssociations.isNotEmpty()
         } catch (_: Exception) { false }
-        if (permissionsGranted && !PodRepository.state.value.bluetoothConnected) {
+        val st = PodRepository.state.value
+        if (permissionsGranted && !st.bluetoothConnected) {
             AirPodsDetector.connectedAirPods(this)?.let { PodService.start(this, it.address) }
+        } else if (permissionsGranted && !st.controlChannelConnected && PodRepository.connection?.isRunning != true) {
+            // Connected, but the controls are locked because the control channel gave up: try again.
+            AirPodsDetector.connectedAirPods(this)?.let {
+                PodRepository.log("Controls unavailable; reopening the control channel")
+                PodService.start(this, it.address)
+            }
         }
     }
 

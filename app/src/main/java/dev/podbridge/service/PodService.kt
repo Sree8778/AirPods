@@ -144,7 +144,8 @@ class PodService : Service() {
     @SuppressLint("MissingPermission")
     private fun startFor(address: String) {
         startForeground(NOTIF_ID, buildNotification(PodRepository.state.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        if (address == currentAddress && connection != null) return
+        // Already handling these AirPods; but if the control channel gave up, start it again.
+        if (address == currentAddress && connection?.isRunning == true) return
         exitStandby()
         shutdown()
         currentAddress = address

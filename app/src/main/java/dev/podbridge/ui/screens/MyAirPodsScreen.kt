@@ -1,7 +1,15 @@
 package dev.podbridge.ui.screens
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Headphones
@@ -16,7 +24,9 @@ import androidx.compose.ui.unit.dp
 import dev.podbridge.data.PairProfile
 import dev.podbridge.data.PodRepository
 import dev.podbridge.data.Profiles
+import dev.podbridge.data.detectedModel
 import dev.podbridge.data.exactModel
+import dev.podbridge.protocol.AirPodsModel
 import dev.podbridge.ui.components.*
 import dev.podbridge.ui.theme.LocalPalette
 import dev.podbridge.ui.theme.Type
@@ -30,6 +40,7 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
     val current by Profiles.current.collectAsState()
     val pod by PodRepository.state.collectAsState()
     var forgetting by remember { mutableStateOf<PairProfile?>(null) }
+    var choosingModel by remember { mutableStateOf(false) }
 
     DetailPage("My AirPods", onBack) {
         Section(
@@ -54,6 +65,19 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
         }
 
         val currentPair = list.firstOrNull { it.address == current }
+        if (currentPair != null) Section(
+            header = "Model",
+            footer = "PodBridge detects the model by itself. If ${currentPair.name} shows the wrong picture or features, pick the model here.",
+        ) {
+            val detected = pod.detectedModel.takeIf { pod.deviceAddress == currentPair.address }
+            ListRow(
+                currentPair.userModel ?: detected ?: currentPair.modelName ?: "Not detected yet",
+                subtitle = if (currentPair.userModel != null) "Chosen by you" else "Detected automatically",
+                chevron = true,
+                onClick = { choosingModel = true },
+            )
+        }
+
         val colors = PodColor.choicesFor(currentPair?.modelName ?: pod.exactModel.takeIf { pod.deviceAddress == current })
         if (currentPair != null && colors.isNotEmpty()) Section(
             header = "Colour",
@@ -79,6 +103,32 @@ fun MyAirPodsScreen(onBack: () -> Unit) {
                 ListRow("Forget ${pair.name}", titleColor = p.red, onClick = { forgetting = pair })
             }
         }
+    }
+
+    val modelPair = list.firstOrNull { it.address == current }
+    if (choosingModel && modelPair != null) {
+        AlertDialog(
+            onDismissRequest = { choosingModel = false }, containerColor = p.card,
+            title = { Text("Model", style = Type.headline, color = p.label) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    val options = listOf<String?>(null) + AirPodsModel.entries.map { it.displayName }
+                    options.forEach { m ->
+                        val selected = modelPair.userModel == m
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                Profiles.setUserModel(context, modelPair.address, m); choosingModel = false
+                            }.padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(m ?: "Automatic", style = Type.body, color = p.label, modifier = Modifier.weight(1f))
+                            if (selected) Icon(Icons.Default.CheckCircle, "Selected", tint = p.accent, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { choosingModel = false }) { Text("Cancel", color = p.accent) } },
+        )
     }
 
     forgetting?.let { pair ->

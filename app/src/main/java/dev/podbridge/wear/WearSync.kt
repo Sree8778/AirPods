@@ -1,5 +1,6 @@
 package dev.podbridge.wear
 
+import dev.podbridge.data.exactModel
 import android.content.Context
 import android.util.Log
 import com.google.android.gms.wearable.MessageEvent
@@ -55,9 +56,7 @@ object WearSync {
 
 internal object ModelFeaturesWire {
     /** Comma-separated noise modes the connected model supports, in the watch's names. */
-    fun modes(s: PodState): String = with(dev.podbridge.data.ModelFeatures.of(
-        dev.podbridge.data.ModelNames.fromModelNumber(s.info.modelNumber) ?: s.bleModelName,
-    )) { modes.joinToString(",") { ExternalControl.modeName(it) } }
+    fun modes(s: PodState): String = with(dev.podbridge.data.ModelFeatures.of(s.exactModel)) { modes.joinToString(",") { ExternalControl.modeName(it) } }
 }
 
 /**

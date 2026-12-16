@@ -47,24 +47,44 @@ class AapConnection(
     fun start(shouldReconnect: () -> Boolean = { true }) {
         readJob = scope.launch(Dispatchers.IO) {
             var attempt = 0
-            var everConnected = false
-            while (isActive && attempt < MAX_ATTEMPTS) {
+            var opens = 0
+            while (isActive && attempt < MAX_ATTEMPTS && opens < MAX_OPENS) {
                 attempt++
+                var opened = false
                 try {
-                    connectAndRead { everConnected = true }
+                    connectAndRead { opened = true; opens++ }
                 } catch (e: Exception) {
                     Log.w(TAG, "AAP attempt $attempt failed", e)
                     isConnected = false
                     onStateChange(false, "${e.javaClass.simpleName}: ${e.message}")
                 }
                 closeSocket()
-                if (everConnected && !shouldReconnect()) {
-                    Log.i(TAG, "Not reopening control channel: AirPods' audio isn't on this phone")
-                    break
+                if (opened) {
+                    // It worked before, so failures from here on are fresh: count retries again.
+                    attempt = 0
+                    // Right after Bluetooth turns on (or a hand-over), the AirPods often close the channel
+                    // before their audio has connected. Wait for the audio instead of giving up for good.
+                    if (!shouldReconnect() && !awaitAudio(shouldReconnect)) {
+                        Log.i(TAG, "Not reopening control channel: AirPods' audio isn't on this phone")
+                        break
+                    }
                 }
-                if (isActive) delay(1500L * attempt)
+                if (isActive) delay(1500L * maxOf(attempt, 1))
             }
         }
+    }
+
+    /** True while the channel is open or the connect/retry loop is still running. */
+    val isRunning: Boolean get() = readJob?.isActive == true
+
+    /** Waits up to [AUDIO_WAIT_MS] for this phone to get the AirPods' audio. */
+    private suspend fun awaitAudio(shouldReconnect: () -> Boolean): Boolean {
+        val end = System.currentTimeMillis() + AUDIO_WAIT_MS
+        while (System.currentTimeMillis() < end) {
+            delay(1_000)
+            if (shouldReconnect()) return true
+        }
+        return false
     }
 
     @SuppressLint("MissingPermission")
@@ -131,6 +151,9 @@ class AapConnection(
     companion object {
         private const val TAG = "AapConnection"
         private const val MAX_ATTEMPTS = 5
+        /** Stops a channel that keeps opening and closing from looping forever. */
+        private const val MAX_OPENS = 8
+        private const val AUDIO_WAIT_MS = 30_000L
         private const val TYPE_L2CAP = 3
 
         /**

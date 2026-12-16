@@ -44,6 +44,9 @@ data class ModelFeatures(
     }
 }
 
-/** The exact model, if known: from the model number the AirPods report, else their BLE broadcast. */
-val PodState.exactModel: String? get() = ModelNames.fromModelNumber(info.modelNumber) ?: bleModelName
+/** The model the AirPods identified themselves as: their model number, else their BLE broadcast. */
+val PodState.detectedModel: String? get() = ModelNames.fromModelNumber(info.modelNumber) ?: bleModelName
+
+/** The exact model, if known: the one you picked in My AirPods, else the detected one. */
+val PodState.exactModel: String? get() = Profiles.userModelFor(deviceAddress) ?: detectedModel
 val PodState.features: ModelFeatures get() = ModelFeatures.of(exactModel)

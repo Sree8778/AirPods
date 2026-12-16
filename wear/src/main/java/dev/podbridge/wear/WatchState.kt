@@ -27,6 +27,13 @@ data class PodsState(
     /** Noise modes the connected model supports (empty = no noise control); null = not told yet. */
     val modes: List<String>? = null,
 ) {
+    /** The name without the owner: "Alex’s AirPods Pro" → "AirPods Pro", so it fits a watch screen. */
+    val shortName: String get() {
+        val cut = Regex("^.+?['’]s\\s+").find(name)?.value
+        val rest = if (cut != null) name.removePrefix(cut).trim() else name
+        return rest.ifBlank { name }
+    }
+
     /** Lowest earbud level, for the complication. */
     val budLevel: Int get() = listOf(left, right).filter { it >= 0 }.minOrNull() ?: -1
 }

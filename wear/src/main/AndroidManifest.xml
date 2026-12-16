@@ -4,9 +4,10 @@
     <uses-feature android:name="android.hardware.type.watch" />
 
     <application
-        android:icon="@drawable/ic_pods"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:label="PodBridge"
-        android:theme="@android:style/Theme.DeviceDefault">
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <!-- Needs the phone app; not a standalone watch app. -->
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
@@ -24,25 +25,25 @@
         <service
             android:name=".PodTileService"
             android:exported="true"
-            android:icon="@drawable/ic_pods"
+            android:icon="@drawable/ic_earbuds"
             android:label="AirPods"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
             </intent-filter>
-            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/ic_pods" />
+            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@mipmap/ic_launcher" />
         </service>
 
         <service
             android:name=".PodComplicationService"
             android:exported="true"
-            android:icon="@drawable/ic_pods"
+            android:icon="@drawable/ic_earbuds"
             android:label="AirPods battery"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
             </intent-filter>
-            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="RANGED_VALUE,SHORT_TEXT" />
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="RANGED_VALUE,SHORT_TEXT,LONG_TEXT,MONOCHROMATIC_IMAGE" />
             <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
         </service>
 
