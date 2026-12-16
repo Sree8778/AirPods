@@ -1,3 +1,14 @@
+import java.util.Properties
+
+// Release signing: the upload key's details live in keystore.properties at the project root, which is
+// never committed (see keystore.properties.example). Without it, release builds are signed with the
+// debug key so they can still be installed for testing; Play rejects those, so upload only builds
+// made with the real key.
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -11,13 +22,28 @@ android {
         // Must match the phone app so the Wear OS Data Layer pairs them.
         applicationId = "dev.podbridge"
         minSdk = 30
-        targetSdk = 34
-        versionCode = 1
+        targetSdk = 35   // Play requires API 35 for Wear OS apps since 31 Aug 2026
+        // 1_000_000 + the phone's version code, so the two never collide in the shared Play listing.
+        versionCode = 1_000_001
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        if (keystoreProps.isNotEmpty()) create("release") {
+            storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+            storePassword = keystoreProps.getProperty("storePassword")
+            keyAlias = keystoreProps.getProperty("keyAlias")
+            keyPassword = keystoreProps.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
     }
 
     compileOptions {

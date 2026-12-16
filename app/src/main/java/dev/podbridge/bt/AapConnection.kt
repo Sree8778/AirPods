@@ -110,7 +110,6 @@ class AapConnection(
         }
     }
 
-    /** Sends a raw AAP packet. Returns false if the channel isn't open. */
     /**
      * Handshake + feature flags + "send me notifications". AirPods answer with their current battery, ear
      * state and settings. Safe to repeat: after a hand-over from another device they sometimes ignore the
@@ -124,6 +123,7 @@ class AapConnection(
         send(Aap.REQUEST_NOTIFICATIONS)
     }
 
+    /** Sends a raw AAP packet. Returns false if the channel isn't open. */
     suspend fun send(packet: ByteArray): Boolean = withContext(Dispatchers.IO) {
         val s = socket ?: return@withContext false
         try {

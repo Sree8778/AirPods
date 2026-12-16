@@ -49,10 +49,10 @@ object WatchStore {
             loaded = true
             val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             _state.value = PodsState(
-                connected = sp.getBoolean("connected", false), name = sp.getString("name", "AirPods")!!,
+                connected = sp.getBoolean("connected", false), name = (sp.getString("name", null) ?: "AirPods"),
                 left = sp.getInt("left", -1), right = sp.getInt("right", -1), case = sp.getInt("case", -1),
                 leftCharging = sp.getBoolean("lc", false), rightCharging = sp.getBoolean("rc", false),
-                mode = sp.getString("mode", "unknown")!!, time = sp.getLong("time", 0L),
+                mode = (sp.getString("mode", null) ?: "unknown"), time = sp.getLong("time", 0L),
                 heartRate = sp.getBoolean("hr", false),
                 modes = sp.getString("modes", null)?.split(",")?.filter { it.isNotBlank() },
             )

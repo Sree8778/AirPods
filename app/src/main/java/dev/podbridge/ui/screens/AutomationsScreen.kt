@@ -92,7 +92,8 @@ fun AutomationsScreen(onBack: () -> Unit, edit: (String?) -> Unit) {
         Section(
             header = "Tasker & Other Apps",
             footer = "Lets Tasker, MacroDroid and similar apps change modes and EQ and receive battery updates. " +
-                "Leave this off unless you use one: any app on your phone could then control your AirPods.",
+                "Leave this off unless you use one: any app on your phone could then control your AirPods " +
+                "and read their battery level and noise mode.",
         ) {
             ToggleRow("Allow Other Apps", external, icon = Icons.Default.Extension, iconColor = p.indigo,
                 onCheckedChange = { store.setAllowExternal(it) })

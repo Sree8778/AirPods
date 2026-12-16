@@ -73,11 +73,11 @@ fun HearingTestScreen(onBack: () -> Unit, onDone: () -> Unit) {
                 var level = -40f
                 while (level > -80f && present(leftEar, fi, level)) level -= 10f   // quieter while heard
                 while (level < -5f && !present(leftEar, fi, level)) level += 5f    // louder until heard
-                results[leftEar]!![PersonalEq.TEST_FREQS[fi]] = level
+                results.getValue(leftEar)[PersonalEq.TEST_FREQS[fi]] = level
             }
         }
         player.end()
-        stage = TestStage.Done(PersonalEq.fromThresholds(results[true]!!), PersonalEq.fromThresholds(results[false]!!))
+        stage = TestStage.Done(PersonalEq.fromThresholds(results.getValue(true)), PersonalEq.fromThresholds(results.getValue(false)))
     }
 
     DetailPage("Listening Test", onBack, backLabel = "Equalizer") {

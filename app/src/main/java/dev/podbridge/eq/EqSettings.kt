@@ -20,7 +20,11 @@ data class EqConfig(
     /** Gains to apply as (left, right). */
     fun gains(): Pair<FloatArray, FloatArray> = when (presetId) {
         EqPresets.CUSTOM -> custom to custom
-        EqPresets.PERSONAL -> if (hasPersonal) personalLeft!! to personalRight!! else FloatArray(EqBands.COUNT).let { it to it }
+        EqPresets.PERSONAL -> {
+            val l = personalLeft
+            val r = personalRight
+            if (l != null && r != null) l to r else FloatArray(EqBands.COUNT).let { it to it }
+        }
         else -> (EqPresets.byId(presetId)?.gains ?: FloatArray(EqBands.COUNT)).let { it to it }
     }
 
@@ -51,7 +55,7 @@ class EqSettings private constructor(context: Context, address: String?) {
     }
 
     private fun read(): EqConfig = try {
-        val o = JSONObject(sp.getString("config", "{}")!!)
+        val o = JSONObject(sp.getString("config", null) ?: "{}")
         EqConfig(
             enabled = o.optBoolean("enabled", false),
             presetId = o.optString("preset", "flat"),

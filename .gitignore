@@ -9,3 +9,7 @@ captures/
 .cxx/
 *.apk
 .claude/
+keystore.properties
+*.jks
+*.keystore
+*.aab

@@ -35,7 +35,7 @@ class SwitchSettings private constructor(context: Context) {
 
     private fun read(): SwitchConfig {
         val names = try {
-            val o = JSONObject(sp.getString("hostNames", "{}")!!)
+            val o = JSONObject(sp.getString("hostNames", null) ?: "{}")
             o.keys().asSequence().associateWith { o.getString(it) }
         } catch (_: Exception) { emptyMap() }
         return SwitchConfig(

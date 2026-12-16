@@ -1,3 +1,14 @@
+import java.util.Properties
+
+// Release signing: the upload key's details live in keystore.properties at the project root, which is
+// never committed (see keystore.properties.example). Without it, release builds are signed with the
+// debug key so they can still be installed for testing; Play rejects those, so upload only builds
+// made with the real key.
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -11,13 +22,27 @@ android {
         applicationId = "dev.podbridge"
         minSdk = 33
         targetSdk = 36
+        // Phone and watch share one Play listing, so their version codes must never collide:
+        // the phone uses 1, 2, 3…; the watch uses 1_000_000 + the same number. Bump both each release.
         versionCode = 1
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        if (keystoreProps.isNotEmpty()) create("release") {
+            storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+            storePassword = keystoreProps.getProperty("storePassword")
+            keyAlias = keystoreProps.getProperty("keyAlias")
+            keyPassword = keystoreProps.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -49,6 +74,8 @@ dependencies {
     implementation("androidx.browser:browser:1.8.0")
     // Galaxy Watch / Wear OS companion: sync state and receive commands
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
+    // Play services pulls in Fragment 1.1, which mishandles permission results; use a current one.
+    implementation("androidx.fragment:fragment-ktx:1.8.8")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     // OpenStreetMap map view for the Find My map (no API key needed)
     implementation("org.osmdroid:osmdroid-android:6.1.20")

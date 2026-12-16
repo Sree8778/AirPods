@@ -247,8 +247,14 @@ fun HomeScreen(actions: AppActions, navigate: (Route) -> Unit) {
             s.info.serialNumber?.let { Divider(); ListRow("Serial Number", value = it) }
         }
 
-        Section {
+        Section(footer = "PodBridge is free software (GPL-3.0). It isn't affiliated with or endorsed by Apple.") {
             ListRow("Diagnostics", icon = Icons.Default.Terminal, iconColor = p.gray, chevron = true, onClick = { navigate(Route.DEBUG) })
+            Divider(62.dp)
+            ListRow("Privacy Policy", icon = Icons.Default.PrivacyTip, iconColor = p.gray, chevron = true,
+                onClick = { dev.podbridge.ui.Links.open(context, dev.podbridge.ui.Links.PRIVACY) })
+            Divider(62.dp)
+            ListRow("Source Code and Licences", icon = Icons.Default.Code, iconColor = p.gray, chevron = true,
+                onClick = { dev.podbridge.ui.Links.open(context, dev.podbridge.ui.Links.LICENSES) })
         }
     }
         // Status-bar scrim + compact title

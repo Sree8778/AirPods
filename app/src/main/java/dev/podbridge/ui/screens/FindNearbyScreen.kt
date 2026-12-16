@@ -123,8 +123,8 @@ fun FindNearbyScreen(onClose: () -> Unit) {
         val info: @Composable ColumnScope.() -> Unit = {
             val big = when {
                 signal == null && connected -> "Connected"
-                signal == null -> "Searching…"
-                distance!! < 0.6 -> "Here"
+                signal == null || distance == null -> "Searching…"
+                distance < 0.6 -> "Here"
                 distance < 10 -> "%.1f m".format(distance)
                 else -> "Far"
             }

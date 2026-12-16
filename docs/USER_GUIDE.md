@@ -29,7 +29,8 @@ Also see [Device switching](DEVICE_SWITCHING.md), [Automations and Tasker](AUTOM
    - **Nearby devices**: to talk to the AirPods. Required.
    - **Notifications**: for the status notification and alerts.
    - **Location**: optional. It's needed for Find My's "last seen" map and left-behind alerts.
-     Choose **Allow all the time** if you want alerts while the app is closed.
+     PodBridge only uses location while you're using the app; it never asks for "Allow all the time".
+     If the AirPods disconnect while the app is closed, the map keeps the last place it saw them.
    - **Display over other apps**: optional. It's needed for the battery pop-up.
 3. **Turn on Automatic Start** on the home screen. Android then shows a dialog that links your AirPods to
    PodBridge. With it on, PodBridge starts in the background whenever the AirPods connect, even after

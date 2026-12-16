@@ -230,7 +230,7 @@ private fun ActionButton(
 /** OpenStreetMap with a pin at the last known location. Dark mode inverts the tiles. */
 @Composable
 private fun LastSeenMap(e: LastSeen, dark: Boolean) {
-    val point = GeoPoint(e.latitude!!, e.longitude!!)
+    val point = GeoPoint(e.latitude ?: return, e.longitude ?: return)
     AndroidView(
         modifier = Modifier.fillMaxSize().clipToBounds(),
         factory = { ctx ->

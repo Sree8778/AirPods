@@ -35,7 +35,7 @@ data class WidgetSnapshot(
         fun load(context: Context): WidgetSnapshot {
             val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             fun b(k: String) = Battery(sp.getInt(k, -1).takeIf { it >= 0 }, sp.getBoolean("${k}c", false))
-            return WidgetSnapshot(sp.getString("name", "AirPods")!!, sp.getBoolean("connected", false), b("l"), b("r"), b("c"))
+            return WidgetSnapshot(sp.getString("name", null) ?: "AirPods", sp.getBoolean("connected", false), b("l"), b("r"), b("c"))
         }
 
         suspend fun save(context: Context, s: WidgetSnapshot) {

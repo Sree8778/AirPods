@@ -71,6 +71,7 @@ On those phones only the battery level from Bluetooth adverts works.
 | [Architecture](docs/ARCHITECTURE.md) | How the code is organised |
 | [Protocol notes](docs/PROTOCOL.md) | The AirPods protocol messages PodBridge uses |
 | [Building](docs/BUILDING.md) | Building from source and installing with adb |
+| [Publishing on Google Play](docs/PLAY_STORE.md) | Release builds, Play Console forms and the reviewer note |
 
 ## How it works, in short
 

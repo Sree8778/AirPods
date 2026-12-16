@@ -31,7 +31,7 @@ PodBridge only goes online for three things:
 |---|---|
 | Nearby devices (Bluetooth connect and scan) | Talking to the AirPods and reading their Bluetooth adverts |
 | Notifications | The status notification, alerts and the left-behind alert |
-| Location (precise, background) | The last seen location and left-behind alerts. Optional. |
+| Location (precise, only while the app is in use) | The last seen location and left-behind alerts. Optional. PodBridge never asks for background location. |
 | Display over other apps | The battery pop-up. Optional. |
 | Phone (read state, answer calls) | Noticing incoming calls, and answering or declining them with head gestures |
 | Run in the background (foreground service, companion device) | Keeping the connection alive and starting when the AirPods connect |
