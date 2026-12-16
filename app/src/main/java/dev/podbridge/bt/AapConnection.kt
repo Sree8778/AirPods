@@ -157,8 +157,11 @@ class AapConnection(
         private const val TYPE_L2CAP = 3
 
         /**
-         * Builds a classic L2CAP socket through BluetoothSocket's hidden constructor. (The public
-         * Android 16 BluetoothSocketSettings API rejects TYPE_L2CAP for classic Bluetooth.)
+         * Builds a classic L2CAP socket through BluetoothSocket's hidden constructor. The public
+         * BluetoothSocketSettings API (Android 16+) refuses classic L2CAP: on Android 17 (Pixel 9, Dec 2026)
+         * `Builder().setSocketType(BluetoothSocket.TYPE_L2CAP).build()` throws
+         * "IllegalArgumentException: invalid socketType - 3". Re-test on new Android versions; if it's ever
+         * accepted, use `device.createUsingSocketSettings(...)` there and drop the hidden API.
          *
          * The signature changed over releases, so we accept either of:
          *   Android 17+: (BluetoothAdapter, BluetoothDevice, int type, boolean auth, boolean encrypt, int port, ParcelUuid, ...)

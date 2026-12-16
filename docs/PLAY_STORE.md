@@ -79,8 +79,9 @@ notification → AirPods disconnect → notification goes away.
 Paste this into the review notes when submitting:
 
 > PodBridge is a companion app for Apple AirPods. Android has no public API for the classic Bluetooth L2CAP
-> channel AirPods use for settings (PSM 0x1001), so PodBridge opens it with Android's own BluetoothSocket
-> class through the open-source HiddenApiBypass library. It only talks to AirPods the user has paired; it
+> channel AirPods use for settings (PSM 0x1001): the public BluetoothSocketSettings API added in Android 16
+> rejects classic L2CAP ("invalid socketType - 3", tested on Android 17). So PodBridge opens the channel with
+> Android's own BluetoothSocket class through the open-source HiddenApiBypass library. It only talks to AirPods the user has paired; it
 > doesn't change system behaviour or other apps. If the channel can't be opened, the app still shows battery
 > levels from Bluetooth broadcasts. Source code: https://github.com/Sree8778/AirPods
 
