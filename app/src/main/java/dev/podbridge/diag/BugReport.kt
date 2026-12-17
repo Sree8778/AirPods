@@ -7,7 +7,7 @@ import java.net.URLEncoder
  * first: Bluetooth addresses, serial numbers, names such as "Alex's AirPods", e-mail and IP addresses.
  */
 object BugReport {
-    const val NEW_ISSUE = "https://github.com/Sree8778/AirPods/issues/new"
+    const val NEW_ISSUE = "https://github.com/Sree8778/EZ-Pair/issues/new"
 
     /** GitHub rejects very long URLs, so the pre-filled issue stays below this length. */
     private const val MAX_URL = 7000

@@ -36,7 +36,7 @@ signed bundles is covered in [Building → Release builds](BUILDING.md#release-b
 ## App content forms
 
 ### Privacy policy
-`https://github.com/Sree8778/AirPods/blob/main/docs/PRIVACY.md`
+`https://github.com/Sree8778/EZ-Pair/blob/main/docs/PRIVACY.md`
 
 ### Data safety
 EZ Pair has no account, no analytics, no ads and no servers of its own. Three things still leave the phone:
@@ -85,7 +85,7 @@ Paste this into the review notes when submitting:
 > rejects classic L2CAP ("invalid socketType - 3", tested on Android 17). So EZ Pair opens the channel with
 > Android's own BluetoothSocket class through the open-source HiddenApiBypass library. It only talks to AirPods the user has paired; it
 > doesn't change system behaviour or other apps. If the channel can't be opened, the app still shows battery
-> levels from Bluetooth broadcasts. Source code: https://github.com/Sree8778/AirPods
+> levels from Bluetooth broadcasts. Source code: https://github.com/Sree8778/EZ-Pair
 
 The hidden-API use is the main rejection risk. If Play rejects the app for it, keep publishing through GitHub
 releases (and F-Droid, if added) while appealing.

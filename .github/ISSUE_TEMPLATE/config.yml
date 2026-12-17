@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Troubleshooting guide
-    url: https://github.com/Sree8778/AirPods/blob/main/docs/TROUBLESHOOTING.md
+    url: https://github.com/Sree8778/EZ-Pair/blob/main/docs/TROUBLESHOOTING.md
     about: Fixes for the most common problems, such as AirPods not connecting or controls not showing.
   - name: User guide
-    url: https://github.com/Sree8778/AirPods/blob/main/docs/USER_GUIDE.md
+    url: https://github.com/Sree8778/EZ-Pair/blob/main/docs/USER_GUIDE.md
     about: How to set up and use every feature.

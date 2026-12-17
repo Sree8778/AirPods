@@ -7,7 +7,7 @@ import androidx.browser.customtabs.CustomTabsIntent
 
 /** EZ Pair's public pages: privacy policy, source code and licences. */
 object Links {
-    private const val REPO = "https://github.com/Sree8778/AirPods"
+    private const val REPO = "https://github.com/Sree8778/EZ-Pair"
     const val PRIVACY = "$REPO/blob/main/docs/PRIVACY.md"
     const val SOURCE = REPO
     const val LICENSES = "$REPO/blob/main/THIRD_PARTY_NOTICES.md"

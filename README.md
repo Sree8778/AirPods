@@ -5,13 +5,13 @@
 Noise control, exact battery, ear detection, Find My, heart rate and a Wear OS app.<br/>
 Open source. No account, no ads, no tracking.
 
-<a href="https://github.com/Sree8778/AirPods/releases/latest/download/EZPair-phone.apk"><img src="https://img.shields.io/badge/Download-APK-0A84FF?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="40" /></a><br/>
-<sub>Android 13 or later · about 4 MB · <a href="https://github.com/Sree8778/AirPods/releases">all releases</a></sub>
+<a href="https://github.com/Sree8778/EZ-Pair/releases/latest/download/EZPair-phone.apk"><img src="https://img.shields.io/badge/Download-APK-0A84FF?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="40" /></a><br/>
+<sub>Android 13 or later · about 4 MB · <a href="https://github.com/Sree8778/EZ-Pair/releases">all releases</a></sub>
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&logoColor=white)](#install)
 [![Wear OS 3+](https://img.shields.io/badge/Wear%20OS-3%2B-4285F4?logo=wearos&logoColor=white)](docs/WEAR_OS.md)
-[![Latest test build](https://img.shields.io/github/v/release/Sree8778/AirPods?label=test%20build)](https://github.com/Sree8778/AirPods/releases)
+[![Latest test build](https://img.shields.io/github/v/release/Sree8778/EZ-Pair?label=test%20build)](https://github.com/Sree8778/EZ-Pair/releases)
 
 [Features](#a-closer-look) · [Install](#install) · [Tested on](#tested-on) · [Privacy](#privacy) · [Docs](#documentation) · [Build](#building-from-source)
 
@@ -82,11 +82,11 @@ Tested by the developer on these devices:
 
 ## Install
 
-1. Download **[`EZPair-phone.apk`](https://github.com/Sree8778/AirPods/releases/latest/download/EZPair-phone.apk)** and open it. Older builds are on the [releases page](https://github.com/Sree8778/AirPods/releases).
+1. Download **[`EZPair-phone.apk`](https://github.com/Sree8778/EZ-Pair/releases/latest/download/EZPair-phone.apk)** and open it. Older builds are on the [releases page](https://github.com/Sree8778/EZ-Pair/releases).
 2. Allow **Nearby devices**, **Location** (only while the app is open, for Find My) and **Notifications**.
 3. Put your AirPods in. They appear within a few seconds.
 
-For the watch, download [`EZPair-watch.apk`](https://github.com/Sree8778/AirPods/releases/latest/download/EZPair-watch.apk) and install it with `adb install`. See [Wear OS app](docs/WEAR_OS.md).
+For the watch, download [`EZPair-watch.apk`](https://github.com/Sree8778/EZ-Pair/releases/latest/download/EZPair-watch.apk) and install it with `adb install`. See [Wear OS app](docs/WEAR_OS.md).
 Google Play is coming soon.
 
 | Requirement | |
@@ -173,8 +173,8 @@ change it. It's for fitness use only, not for medical purposes.
 ## Building from source
 
 ```bash
-git clone https://github.com/Sree8778/AirPods.git
-cd AirPods
+git clone https://github.com/Sree8778/EZ-Pair.git
+cd EZ-Pair
 ./gradlew assembleDebug        # phone and watch debug APKs
 ./gradlew testDebugUnitTest    # unit tests
 ```
@@ -188,8 +188,8 @@ See [Building](docs/BUILDING.md) for more.
 **Found a bug?** In the app, open **Diagnostics** (at the bottom of the home screen) and tap **Report a Bug**.
 It opens a GitHub issue with your phone, Android version, AirPods model and a diagnostics report filled in, with your
 name, serial numbers and Bluetooth addresses removed. You can also
-[open a bug report](https://github.com/Sree8778/AirPods/issues/new?template=bug_report.yml) or
-[suggest a feature](https://github.com/Sree8778/AirPods/issues/new?template=feature_request.yml) on GitHub.
+[open a bug report](https://github.com/Sree8778/EZ-Pair/issues/new?template=bug_report.yml) or
+[suggest a feature](https://github.com/Sree8778/EZ-Pair/issues/new?template=feature_request.yml) on GitHub.
 
 Pull requests are welcome too.
 

@@ -61,7 +61,7 @@ EZ Pair needs to be running in the background:
 Your name, the AirPods' serial numbers and Bluetooth addresses are removed from the report first. GitHub issues
 are public, so check the text before you submit. Use **Copy Diagnostics** to copy the report without opening GitHub.
 
-You can also [open a bug report](https://github.com/Sree8778/AirPods/issues/new?template=bug_report.yml) yourself.
+You can also [open a bug report](https://github.com/Sree8778/EZ-Pair/issues/new?template=bug_report.yml) yourself.
 
 ### Getting a full log
 
