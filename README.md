@@ -5,12 +5,13 @@
 Noise control, exact battery, ear detection, Find My, heart rate and a Wear OS app.<br/>
 Open source. No account, no ads, no tracking.
 
-<a href="https://github.com/Sree8778/AirPods/releases"><img src="https://img.shields.io/badge/Download-APK-0A84FF?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="40" /></a>
+<a href="https://github.com/Sree8778/AirPods/releases/latest/download/EZPair-phone.apk"><img src="https://img.shields.io/badge/Download-APK-0A84FF?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="40" /></a><br/>
+<sub>Android 13 or later · about 4 MB · <a href="https://github.com/Sree8778/AirPods/releases">all releases</a></sub>
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&logoColor=white)](#install)
 [![Wear OS 3+](https://img.shields.io/badge/Wear%20OS-3%2B-4285F4?logo=wearos&logoColor=white)](docs/WEAR_OS.md)
-[![Latest test build](https://img.shields.io/github/v/release/Sree8778/AirPods?include_prereleases&label=test%20build)](https://github.com/Sree8778/AirPods/releases)
+[![Latest test build](https://img.shields.io/github/v/release/Sree8778/AirPods?label=test%20build)](https://github.com/Sree8778/AirPods/releases)
 
 [Features](#a-closer-look) · [Install](#install) · [Tested on](#tested-on) · [Privacy](#privacy) · [Docs](#documentation) · [Build](#building-from-source)
 
@@ -81,11 +82,11 @@ Tested by the developer on these devices:
 
 ## Install
 
-1. Download **`EZPair-phone.apk`** from the [latest test build](https://github.com/Sree8778/AirPods/releases) and open it.
+1. Download **[`EZPair-phone.apk`](https://github.com/Sree8778/AirPods/releases/latest/download/EZPair-phone.apk)** and open it. Older builds are on the [releases page](https://github.com/Sree8778/AirPods/releases).
 2. Allow **Nearby devices**, **Location** (only while the app is open, for Find My) and **Notifications**.
 3. Put your AirPods in. They appear within a few seconds.
 
-For the watch, install `EZPair-watch.apk` with `adb install`. See [Wear OS app](docs/WEAR_OS.md).
+For the watch, download [`EZPair-watch.apk`](https://github.com/Sree8778/AirPods/releases/latest/download/EZPair-watch.apk) and install it with `adb install`. See [Wear OS app](docs/WEAR_OS.md).
 Google Play is coming soon.
 
 | Requirement | |
