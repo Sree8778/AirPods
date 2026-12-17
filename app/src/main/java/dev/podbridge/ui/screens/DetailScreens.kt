@@ -255,17 +255,32 @@ fun DebugScreen(onBack: () -> Unit) {
             val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
             clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("EZ Pair diagnostics", text))
             if (open) {
-                android.widget.Toast.makeText(context, "Diagnostics copied. Opening GitHub…", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, "Diagnostics copied", android.widget.Toast.LENGTH_SHORT).show()
                 dev.podbridge.ui.Links.open(context, dev.podbridge.diag.BugReport.issueUrl(facts, secrets))
             } else if (android.os.Build.VERSION.SDK_INT < 33) {
                 android.widget.Toast.makeText(context, "Diagnostics copied", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
+        var confirmReport by remember { mutableStateOf(false) }
+        if (confirmReport) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmReport = false }, containerColor = p.card,
+            title = { Text("Report a Bug", style = Type.headline, color = p.label) },
+            text = {
+                Text(
+                    "GitHub may ask you to sign in first. Signing in can clear the details we fill in, so if it does, " +
+                        "come back here and tap Report a Bug again.\n\nYour diagnostics are also copied to your " +
+                        "clipboard, so you can paste them into any report. GitHub issues are public.",
+                    style = Type.subhead, color = p.secondaryLabel,
+                )
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmReport = false; report(open = true) }) { Text("Open GitHub", color = p.accent) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmReport = false }) { Text("Cancel", color = p.accent) } },
+        )
         LazyColumn(Modifier.fillMaxSize().navigationBarsPadding()) {
             item {
                 Section(footer = "Opens a bug report on GitHub with these details filled in, and copies them to your clipboard. Your name, serial numbers and Bluetooth addresses are removed first. GitHub issues are public.") {
                     ListRow("Report a Bug", icon = androidx.compose.material.icons.Icons.Default.BugReport, iconColor = p.red,
-                        titleColor = p.accent, onClick = { report(open = true) })
+                        titleColor = p.accent, onClick = { confirmReport = true })
                     Divider(inset = 58.dp)
                     ListRow("Copy Diagnostics", icon = androidx.compose.material.icons.Icons.Default.ContentCopy, iconColor = p.gray,
                         titleColor = p.accent, onClick = { report(open = false) })

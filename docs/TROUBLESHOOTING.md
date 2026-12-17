@@ -55,7 +55,8 @@ EZ Pair needs to be running in the background:
 
 1. Open **Diagnostics** at the bottom of the home screen.
 2. Tap **Report a Bug**. EZ Pair copies a diagnostics report to your clipboard and opens a bug report on GitHub
-   with your phone, Android version, AirPods model and app version filled in.
+   with your phone, Android version, AirPods model and app version filled in. If GitHub asks you to sign in,
+   the details can be lost on the way: sign in, go back to EZ Pair and tap **Report a Bug** again.
 3. Describe what happened and the steps to make it happen, then submit.
 
 Your name, the AirPods' serial numbers and Bluetooth addresses are removed from the report first. GitHub issues

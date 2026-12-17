@@ -8,7 +8,8 @@ body:
       value: |
         Thanks for helping make EZ Pair better. The quickest way to report a bug is **Diagnostics → Report a Bug**
         in the app (at the bottom of the home screen). It fills in most of this form for you, with your name,
-        serial numbers and Bluetooth addresses removed.
+        serial numbers and Bluetooth addresses removed. If GitHub asked you to sign in and this form is now empty,
+        go back to the app and tap **Report a Bug** again, or paste your diagnostics (already on your clipboard) below.
 
         Please don't post personal details here: this issue is public.
   - type: textarea
