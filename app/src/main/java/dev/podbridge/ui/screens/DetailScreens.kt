@@ -37,6 +37,7 @@ import dev.podbridge.ui.components.*
 import dev.podbridge.ui.theme.LocalPalette
 import dev.podbridge.ui.theme.Type
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /** Standard pushed page: iOS nav bar + scrolling grouped content. */
@@ -159,7 +160,8 @@ fun HeadGesturesScreen(onBack: () -> Unit) {
     }
     val angles = s.headAngles?.let { a ->
         val z = zero ?: a
-        HeadGestureDetector.Angles(wrapDegrees(a.pitch - z.pitch), wrapDegrees(a.yaw - z.yaw))
+        // The sensor's pitch grows as you look up; the head model treats positive pitch as looking down.
+        HeadGestureDetector.Angles(-wrapDegrees(a.pitch - z.pitch), wrapDegrees(a.yaw - z.yaw))
     }
 
     DisposableEffect(Unit) {
@@ -218,7 +220,7 @@ fun HeadGesturesScreen(onBack: () -> Unit) {
         )
         angles?.let {
             Text(
-                "pitch %.0f°   yaw %.0f°".format(it.pitch, it.yaw),
+                "pitch %d°   yaw %d°".format(it.pitch.roundToInt(), it.yaw.roundToInt()),
                 style = Type.caption, color = p.tertiaryLabel, fontFamily = FontFamily.Monospace,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )

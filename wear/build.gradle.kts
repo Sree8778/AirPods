@@ -24,8 +24,8 @@ android {
         minSdk = 30
         targetSdk = 35   // Play requires API 35 for Wear OS apps since 31 Aug 2026
         // 1_000_000 + the phone's version code, so the two never collide in the shared Play listing.
-        versionCode = 1_000_004
-        versionName = "0.1.3"
+        versionCode = 1_000_005
+        versionName = "0.1.4"
     }
 
     signingConfigs {
