@@ -150,6 +150,18 @@ fun HeadGesturesScreen(onBack: () -> Unit) {
         if (s.headTracking && s.headAngles == null) { delay(4000); noData = true }
     }
 
+    // The AirPods report angles from their own arbitrary zero, so "looking straight ahead" can read
+    // as yaw -77°. Centre on wherever the head is shortly after data starts, and on Recenter.
+    var zero by remember { mutableStateOf<HeadGestureDetector.Angles?>(null) }
+    val latest by rememberUpdatedState(s.headAngles)
+    LaunchedEffect(s.headAngles == null) {
+        if (s.headAngles != null && zero == null) { delay(700); zero = latest }
+    }
+    val angles = s.headAngles?.let { a ->
+        val z = zero ?: a
+        HeadGestureDetector.Angles(wrapDegrees(a.pitch - z.pitch), wrapDegrees(a.yaw - z.yaw))
+    }
+
     DisposableEffect(Unit) {
         PodRepository.acquireHeadTracking()
         onDispose { PodRepository.releaseHeadTracking() }
@@ -166,7 +178,7 @@ fun HeadGesturesScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
             HeadModel(
-                s.headAngles?.pitch ?: 0f, s.headAngles?.yaw ?: 0f, Modifier.fillMaxSize(),
+                angles?.pitch ?: 0f, angles?.yaw ?: 0f, Modifier.fillMaxSize(),
                 highlight = when (result) {
                     HeadGestureDetector.Gesture.NOD -> p.green
                     HeadGestureDetector.Gesture.SHAKE -> p.red
@@ -204,15 +216,25 @@ fun HeadGesturesScreen(onBack: () -> Unit) {
             style = Type.footnote, color = p.secondaryLabel, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 8.dp),
         )
-        s.headAngles?.let {
+        angles?.let {
             Text(
                 "pitch %.0f°   yaw %.0f°".format(it.pitch, it.yaw),
                 style = Type.caption, color = p.tertiaryLabel, fontFamily = FontFamily.Monospace,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(Modifier.height(24.dp))
+            PillButton("Recenter", Modifier.padding(horizontal = 32.dp)) { zero = s.headAngles }
+            Text(
+                "Look straight ahead and tap Recenter if the head on screen is turned.",
+                style = Type.footnote, color = p.secondaryLabel, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 8.dp),
+            )
         }
     }
 }
+
+/** Folds an angle difference into -180°..180°, so crossing the sensor's ±180° seam doesn't spin the head. */
+private fun wrapDegrees(d: Float): Float = ((d % 360f) + 540f) % 360f - 180f
 
 // ───────────────────────────── Diagnostics ─────────────────────────────
 
