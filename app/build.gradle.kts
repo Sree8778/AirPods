@@ -24,8 +24,8 @@ android {
         targetSdk = 36
         // Phone and watch share one Play listing, so their version codes must never collide:
         // the phone uses 1, 2, 3…; the watch uses 1_000_000 + the same number. Bump both each release.
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
     }
 
     signingConfigs {

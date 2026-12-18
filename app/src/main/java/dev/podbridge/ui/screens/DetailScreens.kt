@@ -1,14 +1,10 @@
 package dev.podbridge.ui.screens
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,10 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -171,15 +164,25 @@ fun HeadGesturesScreen(onBack: () -> Unit) {
 
     DetailPage("Head Gestures", onBack) {
         Spacer(Modifier.height(24.dp))
-        Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {
-            HeadAvatar(s.headAngles?.pitch ?: 0f, s.headAngles?.yaw ?: 0f)
-            AnimatedContent(result, transitionSpec = { (scaleIn() + fadeIn()) togetherWith fadeOut() }, label = "result") { g ->
+        Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
+            HeadModel(
+                s.headAngles?.pitch ?: 0f, s.headAngles?.yaw ?: 0f, Modifier.fillMaxSize(),
+                highlight = when (result) {
+                    HeadGestureDetector.Gesture.NOD -> p.green
+                    HeadGestureDetector.Gesture.SHAKE -> p.red
+                    null -> null
+                },
+            )
+            AnimatedContent(
+                result, transitionSpec = { (scaleIn() + fadeIn()) togetherWith fadeOut() }, label = "result",
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = 24.dp, top = 4.dp),
+            ) { g ->
                 if (g != null) {
                     val yes = g == HeadGestureDetector.Gesture.NOD
                     Box(
-                        Modifier.size(96.dp).clip(CircleShape).background(if (yes) p.green else p.red),
+                        Modifier.size(56.dp).clip(CircleShape).background(if (yes) p.green else p.red),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(if (yes) Icons.Default.Check else Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(56.dp)) }
+                    ) { Icon(if (yes) Icons.Default.Check else Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
                 }
             }
         }
@@ -208,32 +211,6 @@ fun HeadGesturesScreen(onBack: () -> Unit) {
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
         }
-    }
-}
-
-/** A minimal head that tilts with your real head movement. */
-@Composable
-private fun HeadAvatar(pitch: Float, yaw: Float) {
-    val p = LocalPalette.current
-    val rx by animateFloatAsState(pitch.coerceIn(-35f, 35f), spring(stiffness = Spring.StiffnessMediumLow), label = "rx")
-    val ry by animateFloatAsState(yaw.coerceIn(-45f, 45f), spring(stiffness = Spring.StiffnessMediumLow), label = "ry")
-    Canvas(
-        Modifier.size(170.dp).graphicsLayer { rotationX = -rx; rotationY = ry; cameraDistance = 12f * density }
-    ) {
-        val r = size.minDimension / 2
-        drawCircle(p.card, r)
-        drawCircle(p.separator, r, style = Stroke(2.dp.toPx()))
-        val eyeY = center.y - r * 0.12f
-        drawCircle(p.label, r * 0.07f, Offset(center.x - r * 0.32f, eyeY))
-        drawCircle(p.label, r * 0.07f, Offset(center.x + r * 0.32f, eyeY))
-        drawArc(
-            p.label, 20f, 140f, false,
-            topLeft = Offset(center.x - r * 0.35f, center.y - r * 0.05f),
-            size = androidx.compose.ui.geometry.Size(r * 0.7f, r * 0.5f), style = Stroke(3.dp.toPx()),
-        )
-        // AirPods
-        drawCircle(p.budShade, r * 0.13f, Offset(center.x - r * 0.98f, center.y))
-        drawCircle(p.budShade, r * 0.13f, Offset(center.x + r * 0.98f, center.y))
     }
 }
 
