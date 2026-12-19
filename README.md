@@ -52,9 +52,10 @@ EZ Pair talks to them over the same control channel an iPhone uses, so it brings
 
 <table>
 <tr>
-<td align="center" width="40%"><img src="docs/media/noise-control.gif" height="260" alt="Switching noise modes" /><br/><sub><b>Noise control</b> changes instantly</sub></td>
-<td align="center" width="30%"><img src="docs/media/switch-pairs.gif" height="260" alt="Switching between saved AirPods" /><br/><sub><b>Every pair</b> gets its own look</sub></td>
-<td align="center" width="30%"><img src="docs/media/equalizer.gif" height="260" alt="Switching equalizer presets" /><br/><sub><b>Equalizer</b> presets, live</sub></td>
+<td align="center" width="25%"><img src="docs/media/noise-control.gif" height="260" alt="Switching noise modes" /><br/><sub><b>Noise control</b> changes instantly</sub></td>
+<td align="center" width="25%"><img src="docs/media/head-gestures.gif" height="260" alt="A 3D head turning and tilting with live head tracking, flashing a green tick for a nod and a red cross for a shake" /><br/><sub><b>Head gestures</b> in 3D, live</sub></td>
+<td align="center" width="25%"><img src="docs/media/switch-pairs.gif" height="260" alt="Switching between saved AirPods" /><br/><sub><b>Every pair</b> gets its own look</sub></td>
+<td align="center" width="25%"><img src="docs/media/equalizer.gif" height="260" alt="Switching equalizer presets" /><br/><sub><b>Equalizer</b> presets, live</sub></td>
 </tr>
 </table>
 

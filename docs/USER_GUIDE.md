@@ -115,8 +115,13 @@ Choose what pressing and holding the stem does on each AirPod:
 ## Head gestures
 
 When a call comes in, **nod** to answer it or **shake your head** to decline it. Open
-**Head Gestures → Try Head Gestures** to practise. The screen shows your head movement live and
-tells you when it recognises a gesture.
+**Head Gestures → Try Head Gestures** to practise. A 3D head on screen turns and tilts with you in
+real time, flashes green with a ✓ for a nod and red with a ✗ for a shake, and shows your live pitch
+and yaw below it.
+
+If the head looks turned when you're facing forward, look straight ahead and tap **Recenter** — the
+AirPods report angles from their own zero, so that tells EZ Pair where "straight ahead" is. The head
+also recentres itself a moment after tracking starts.
 
 A gesture needs a clear **down-up-down** (nod) or **left-right-left** (shake). A single glance down
 or looking around doesn't count, so normal movement won't answer a call.

@@ -210,13 +210,15 @@ and earbud shape, and the connected pair shows live battery.</sub>
 
 <table>
 <tr>
-<td width="40%" align="center" valign="top"><img src="media/screen-tryhead.png" width="280" alt="Head Gestures test screen" /></td>
+<td width="40%" align="center" valign="top"><img src="media/head-gestures.gif" width="260" alt="The Head Gestures screen: a 3D head turns and tilts with live tracking, flashing a green tick for a nod and a red cross for a shake" /></td>
 <td valign="top">
 
 ### 🙂 Head gestures
 
 - **Nod** to answer a call and **shake your head** to decline it
-- A test screen shows your head movement live, so you can practise
+- A **3D head** turns and tilts in real time to match how you move, so you can see exactly what EZ Pair sees
+- It flashes **green with a ✓** when it recognises a nod and **red with a ✗** for a shake, with a live pitch and yaw readout underneath
+- **Recenter** sets "straight ahead" to wherever you're looking now; the head also centres itself a moment after tracking starts
 - Head tracking runs only while this screen is open or while a call is ringing
 
 </td>

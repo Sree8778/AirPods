@@ -38,6 +38,7 @@ EZ Pair needs to be running in the background:
 - Open **Head Gestures → Try Head Gestures**. If it says *Your AirPods aren't sending head-tracking data yet*,
   wait a few seconds. EZ Pair then tries a second way of starting head tracking.
 - Make a clear **down-up-down** nod or **left-right-left** shake. A single small nod is ignored on purpose.
+- If the 3D head looks turned while you're facing forward, look straight ahead and tap **Recenter**.
 
 ## The AirPods won't switch back from the iPad or Mac
 
